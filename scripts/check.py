@@ -82,4 +82,5 @@ if __name__ == '__main__':
     require(not linked, 'Missing linked COD rows')
     require(not cells and count==11960,'COD cells')
     print('COD records',len(entries),'local cells',count)
+    subprocess.run(['node',str(ROOT/'tests/spatial.js')],check=True)
     print('Offline checks OK')

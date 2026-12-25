@@ -1,6 +1,7 @@
 const canvas=document.querySelector('#viewport canvas'),ctx=canvas.getContext('2d')
 let angle=.32,tilt=-.23,zoom=1,spin=false,labels=false,picked=[],drag,positions=[],queued=false
 const palette=z=>({1:'#e1e8fe',6:'#778399',7:'#447aff',8:'#f84a40',16:'#ebbc3a',17:'#4ac46a'})[z]||'#'+(E(z)?.[4]||'88aacc')
+let instrument
 function display(p,keep=false){
 $('work').classList.remove('waitingCID')
 chemistry.back($('compoundBack'),mode==='db'&&!p.source&&chemistry.lesson('cid',p.CID))
@@ -25,11 +26,17 @@ if(!edit&&!p.source){
  $('details').after(props)
 }
 if(!edit){$('pub').href=p.url||'https://pubchem.ncbi.nlm.nih.gov/compound/'+p.CID;$('pub').textContent='Запись '+(p.source||'PubChem');$('edit').hidden=$('download').hidden=!!p.cell}
+$('ruler').hidden=edit||p.dim!==3
+instrument=$('ruler').hidden?null:ruler($('ruler'),p,s=>{
+ picked=s.ids.filter(i=>i!==null)
+ selection()
+})
 selection();invalidate()}
 function selection(){
 let [i,j]=picked,[a,b]=picked.map(k=>model.atoms[k]),pair=a&&b,edit=mode==='build'
 let name=picked.map(k=>sym(model.atoms[k][0])+(k+1)).join(' · ')
 $('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3].map(d=>a[d]-b[d])).toFixed(3)+' Å':''):a?name+' · '+names[a[0]-1]+(model.cell?'':' · заряд '+a[4]):'Выбери два атома для измерения расстояния.'
+if(picked.length>2)$('measure').textContent=name
 if(model.dim===2&&!picked.length)$('measure').textContent='Плоская схема · нажми на атом, чтобы узнать его заряд.'
 if(edit)syncEditor()
 invalidate()}
@@ -120,6 +127,7 @@ return}
 if(mode==='build'&&d.bar){
 let {i,j}=d.bar,b=draft.bonds.find(([a,c])=>a===i&&c===j)
 if(b){change(()=>{b[2]=b[2]%3+1;picked=[i,j];$('notice').textContent='Кратность связи · '+b[2];check(i);check(j)});return}}
+if(instrument)return instrument.pick(d.i)
 if(d.i==null)picked=[];else if(picked.includes(d.i))picked=picked.filter(i=>i!==d.i);else picked=[...picked.slice(-1),d.i]
 selection()}
 canvas.onpointercancel=()=>{if(drag?.original&&mode==='build')draft.atoms[drag.i]=drag.original;drag=null;selection()}

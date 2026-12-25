@@ -61,3 +61,13 @@
 
 #work.waitingCID article>:not(#compoundBack):not(.row),#work.waitingCID article>.row:not(:has(#title)),#work.waitingCID #source,#work.waitingCID #edit{display:none}
 @media(max-width:780px){#work article:has(#compoundBack:not([hidden])){order:-1}}
+
+.ruler,.coord{border-top:1px solid #ffffff24;padding:15px 0;color:#d9e5f5;font-size:14px;line-height:1.55;min-width:0}
+.instrument,.points,.rowTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.points{margin:10px 0}
+#tools .ruler select,#tools .coord select{min-width:0;flex:1 1 125px;width:auto}
+#tools .points select{flex:1 1 84px;padding:8px}
+.ruler output,.coord strong{font:600 19px/1.6 system-ui;color:#ffab83;font-variant-numeric:tabular-nums}
+.hint,.xyz,.ruler summary,.coord summary{color:#abc2dd;font-size:13px}
+.ruler summary,.coord summary{cursor:pointer;padding:7px 0}
+.xyz{font:13px/1.75 monospace;max-height:200px;overflow:auto;white-space:pre}

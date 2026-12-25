@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const read=name=>fs.readFileSync(__dirname+'/../dist/'+name,'utf8')
+const {measure}=vm.runInNewContext(read('spatial.js')+';spatial')
+const O=[0,0,0],X=[1,0,0],Y=[0,1,0],Z=[0,0,1]
+assert.equal(measure('distance',[O,[3,4,0]]),5)
+assert.equal(measure('angle',[X,O,Y]),90)
+assert.equal(measure('angle',[X,O,[-1,0,0]]),180)
+assert.equal(measure('plane',[X,Y,O,[0,0,-2]]),2)
+assert.equal(measure('plane',[X,X,O,Y]),null)
+assert.equal(measure('torsion',[X,O,Y,[0,1,1]]),-90)
+assert.equal(measure('torsion',[X,O,Y,[0,1,-1]]),90)
+assert.equal(measure('torsion',[X,X,Y,O]),null)
+console.log('Spatial measurements OK')
