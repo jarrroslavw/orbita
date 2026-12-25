@@ -121,3 +121,9 @@
 #compare .recent summary{cursor:pointer}
 #compare .savedLinks a{display:block;padding:7px;overflow-wrap:anywhere}
 #compare .manualLink{flex-basis:100%}
+
+.related{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 20px}
+#tools .related a{font-size:14px;line-height:1.55;color:#b1d6fe;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#395272}
+#tools .related a:hover{color:#ffa479}
+#tools .coord strong{letter-spacing:normal}
+#tools .ruler .points{min-width:0}

@@ -13,6 +13,7 @@ function cellPos(n){
 let p=[2,10,18,36,54,86,118].findIndex(x=>n<=x)+1,i=n-[0,2,10,18,36,54,86][p-1]
 return [p,i===1?1:p===1?32:i===2?2:p<4?i+24:p<6?i+14:i]}
 function inspect(n,scroll=false){
+chemistry.links($('elementLinks'),'element',n)
 chosen=n;let a=E(n),[p,c]=cellPos(n),b=$('grid').children[n-1]
 $('grid').querySelector('.on')?.classList.remove('on');b.classList.add('on')
 if(scroll)$('strip').scrollLeft=b.offsetLeft-$('strip').offsetLeft-$('strip').clientWidth/2

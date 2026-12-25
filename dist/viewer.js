@@ -5,6 +5,7 @@ let instrument,environment
 function display(p,keep=false){
 $('work').classList.remove('waitingCID')
 chemistry.back($('compoundBack'),mode==='db'&&!p.source&&chemistry.lesson('cid',p.CID))
+chemistry.links($('recordLinks'),p.source==='COD'?'cod':'cid',mode==='build'?0:Number(String(p.CID).replace(/^COD /,'')))
 model=p;let edit=mode==='build',a=p.atoms
 if(!keep){hoverBond=null;picked=edit&&a.length?[0]:[];reset()}
 $('edit').hidden=$('download').hidden=$('pub').hidden=edit
@@ -39,7 +40,7 @@ function selection(){
 let [i,j]=picked,[a,b]=picked.map(k=>model.atoms[k]),pair=a&&b,edit=mode==='build'
 let name=picked.map(k=>sym(model.atoms[k][0])+(k+1)).join(' · ')
 $('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3].map(d=>a[d]-b[d])).toFixed(3)+' Å':''):a?name+' · '+names[a[0]-1]+(model.cell?'':' · заряд '+a[4]):'Выбери два атома для измерения расстояния.'
-if(picked.length>2)$('measure').textContent=name
+if(!edit&&model.dim===3)$('measure').textContent=name
 if(model.dim===2&&!picked.length)$('measure').textContent='Плоская схема · нажми на атом, чтобы узнать его заряд.'
 if(edit)syncEditor()
 invalidate()}
@@ -149,4 +150,4 @@ canvas.onwheel=e=>{if(e.ctrlKey)return;e.preventDefault();resize(e.deltaY<0?1.1:
 $('less').onclick=()=>resize(.8);$('more').onclick=()=>resize(1.25);$('home').onclick=reset
 $('spin').onclick=()=>{spin=!spin;$('spin').classList.toggle('on',spin);invalidate()}
 $('labels').onclick=()=>{labels=!labels;$('labels').classList.toggle('on',labels);invalidate()}
-onresize=invalidate
+onresize=()=>{invalidate();environment?.draw()}

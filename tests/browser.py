@@ -114,6 +114,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.click('#saltBack')
     page.wait_for_selector('#saltCell[href$="t=1000&ions=0"]')
     assert page.inner_text('#controls .active')=='С водой'
+    page.click('#elementsTab')
+    page.click('#grid button:nth-child(11)')
+    page.click('#elementLinks a[href="#db?cid=5234"]')
+    page.wait_for_selector('#source:has-text("5234")')
+    assert page.is_hidden('#ruler')
+    page.click('#recordLinks a[href="#cod?q=9008678"]')
+    page.wait_for_selector('#codInfo:has-text("Не удалось")')
     # Compare via the ordinary crystal search, then restore in a fresh context.
     page.unroute('**/cod/cells14.json')
     page.click('#crystalTab')

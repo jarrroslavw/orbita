@@ -36,6 +36,15 @@ function coordination(root,raw,changed=()=>{},initial={}){
    q('.xyz').textContent='Узел · сдвиг по a, b, c · расстояние\n'+h.map(a=>label(a.index)+'  ['+a.shift.join(', ')+']  '+a.d.toFixed(4)+' Å').join('\n')
    if(h.length&&h.length<=80){
     scene={dim:3,cell:true,atoms:[[raw[1][center][0],0,0,0,0],...h.map(a=>[a.z,...a.xyz,0])],edges:h.map((a,i)=>[0,i+1,1])}
+    if(geometry){
+     // The shortest angular separations give the edges of a regular cube or octahedron.
+     scene.frame=[]
+     for(let i=0;i<h.length;i++)for(let j=0;j<i;j++){
+      const a=h[i],b=h[j]
+      const cosine=a.xyz.reduce((s,v,k)=>s+v*b.xyz[k],0)/(a.d*b.d)
+      if(cosine>(h.length===6?-.5:0))scene.frame.push([a.xyz,b.xyz])
+     }
+    }
     canvas.hidden=false;draw()
    }
    changed({center,cutoff,count:h.length,geometry,range,group,r})

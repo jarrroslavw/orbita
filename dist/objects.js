@@ -34,5 +34,29 @@ const chemistry=(()=>{
   a.href='#'+k+(same&&s.has('t')?'?'+read(k,s).query:'')
   a.textContent='← К опыту «'+o.name+'»'
  }
- return {rows,lessons,row,title,lesson,read,back}
+ // Each relation is curated. COD 1000041 is a different NaCl record.
+ const groups=[
+  {elements:[1],cid:783,topics:['h2'],cells:[]},
+  {elements:[11,17],cid:5234,other:[1000041],topics:['salt'],cells:[9008678]},
+  {elements:[1,8,12,17],topics:['complex'],cells:[9011352]},
+  {elements:[17,55],cells:[9008789,9008620]},
+  {elements:[6,8,20],cid:10112,cells:[9000095,9000226]}
+ ]
+ function links(container,type,id){
+  container.replaceChildren()
+  function add(text,href){
+   const a=el('a',text);a.href=href;container.append(a)
+  }
+  for(const g of groups){
+   if(type==='element'?!g.elements.includes(id):type==='cid'?g.cid!==id:
+      !g.cells.includes(id)&&!g.other?.includes(id))continue
+   if(type!=='cid'&&g.cid)add(ru[g.cid]+' · CID '+g.cid,'#db?cid='+g.cid)
+   for(const n of g.cells)if(type!=='cod'||id!==n)add(title(row(n))+' · COD '+n,'#cod?q='+n)
+   if(type==='element'||g.other?.includes(id)||type==='cid'&&g.cells.length)
+    for(const k of g.topics||[])add('Опыт · '+lessons[k].name,'#'+k)
+   if(g.cells.length===2)add('Сравнить структуры '+(g.cid?'CaCO₃':'CsCl'),comparison.from(g.cells[0]))
+  }
+  container.hidden=!container.childElementCount
+ }
+ return {rows,lessons,row,title,lesson,read,back,links}
 })()
