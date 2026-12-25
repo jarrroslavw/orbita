@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 DIST = Path(__file__).resolve().parents[1] / 'dist'
-PARENTS = ('practice.js', 'gpu.js', 'app.js', 'cod.js', 'atlas.js', 'index.html')
+PARENTS = ('practice.js', 'gpu.js', 'app.js', 'cod.js', 'compare.js', 'atlas.js', 'index.html')
 REF = re.compile(r'''(?P<quote>['"])(?P<path>(?:\./)?[\w-]+\.(?:css|js|html))(?:\?v=[\da-f]+)?(?P=quote)''')
 
 def update(check=False):
@@ -21,7 +21,7 @@ def update(check=False):
         if result != source:
             if check:
                 raise ValueError(f'Outdated browser asset URL in {name}. Run python scripts/assets.py')
-            file.write_text(result, encoding='utf-8')
+            file.write_text(result, encoding='utf-8', newline='\n')
 
 if __name__ == '__main__':
     update()

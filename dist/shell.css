@@ -58,3 +58,72 @@
 
 #saltCell,#saltBack{display:inline-block;margin:0 0 8px;line-height:1.4}
 @media(max-width:780px){#work.saltCell article{order:-1}}
+
+#work.waitingCID article>:not(#compoundBack):not(.row),#work.waitingCID article>.row:not(:has(#title)),#work.waitingCID #source,#work.waitingCID #edit{display:none}
+@media(max-width:780px){#work article:has(#compoundBack:not([hidden])){order:-1}}
+
+.ruler,.coord{border-top:1px solid #ffffff24;padding:15px 0;color:#d9e5f5;font-size:14px;line-height:1.55;min-width:0}
+.instrument,.points,.rowTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.points{margin:10px 0}
+#tools .ruler select,#tools .coord select{min-width:0;flex:1 1 125px;width:auto}
+#tools .points select{flex:1 1 84px;padding:8px}
+.ruler output,.coord strong{font:600 19px/1.6 system-ui;color:#ffab83;font-variant-numeric:tabular-nums}
+.hint,.xyz,.ruler summary,.coord summary{color:#abc2dd;font-size:13px}
+.ruler summary,.coord summary{cursor:pointer;padding:7px 0}
+.xyz{font:13px/1.75 monospace;max-height:200px;overflow:auto;white-space:pre}
+
+.coord .rowTools{margin:12px 0}
+#tools .coord input{width:93px}
+.coord label{font-size:13px;color:#b9c9de}
+.sphere{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sphere>div{flex:1 1 152px;overflow-wrap:anywhere}
+#tools .sphere p{margin:4px 0;font-size:14px}
+.sphere canvas,.crystalCanvas{position:static;display:block;touch-action:none;cursor:grab;background:radial-gradient(ellipse,#192941,#0c131e);border-radius:16px}
+.sphere canvas{width:clamp(142px,43%,220px);height:172px}
+.coord .xyz{white-space:pre-wrap}
+
+#compare{max-width:1460px;margin:auto;padding:28px 4% 72px}
+#compare h1{font-size:clamp(30px,4vw,54px);margin:14px 0 22px}
+#compare h2{font-size:clamp(22px,2.1vw,34px);line-height:1.12;overflow-wrap:anywhere;margin:8px 0}
+#compare form,.syncTools{margin:18px 0 10px}
+#compare label{display:flex;align-items:center;gap:8px;color:#c6d6ee;font-size:14px}
+#compare input[inputmode]{width:116px;font:16px monospace}
+#compare input[type=checkbox]{accent-color:#ff946d;width:17px;height:17px;flex:none;margin:0}
+#compare .pairs a,#tools .compareLink{display:inline-block;border:1px solid #364862;color:#bcdbff;border-radius:20px;padding:9px 14px;font-size:14px}
+#tools .compareLink{margin:7px 0 10px}
+#compare .pairs a:hover,#tools .compareLink:hover{border-color:#ff9768;color:#ffa479}
+#compare .syncTools{gap:16px;margin-bottom:18px}
+.paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#compare section{background:#0d131e;border:1px solid #283449;border-radius:20px;padding:clamp(12px,1.5vw,24px);min-width:0}
+#compare .sources{gap:16px;font-size:14px;color:#b1d6fe}
+.loadNote{margin:10px 0;color:#aabed9;font-size:14px}
+#compare .crystalCanvas{width:100%;height:clamp(240px,27vw,400px)}
+.zoomTools{margin:10px 0}
+.key span{display:inline-block;border-left:7px solid;margin:4px;padding-left:6px;font-size:14px}
+#compare .summary{margin-top:30px}
+#compare table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px;line-height:1.4}
+#compare th,#compare td{text-align:left;padding:12px 8px;overflow-wrap:anywhere;border-bottom:1px solid #263449}
+#compare th{color:#afc5e1;font-weight:400}
+#compare .summary p{font-size:14px;color:#b5c5dd;margin-top:18px;line-height:1.5}
+@media(max-width:780px){
+ .paired{grid-template-columns:minmax(0,1fr)}
+ #compare{padding:16px 3% 60px}
+ #compare form label{flex:1 1 135px}
+ #compare input[inputmode]{width:90px;padding:10px 5px}
+ #compare table{font-size:13px}
+ #compare th,#compare td{padding:9px 4px}
+}
+
+#compare .shareTools{margin-bottom:14px}
+#compare .copy{color:#ffb08d;border-color:#985937}
+#compare .message,#compare .recent{font-size:14px;color:#a8cafa}
+#compare .recent{margin:0 0 16px}
+#compare .recent summary{cursor:pointer}
+#compare .savedLinks a{display:block;padding:7px;overflow-wrap:anywhere}
+#compare .manualLink{flex-basis:100%}
+
+.related{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 20px}
+#tools .related a{font-size:14px;line-height:1.55;color:#b1d6fe;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#395272}
+#tools .related a:hover{color:#ffa479}
+#tools .coord strong{letter-spacing:normal}
+#tools .ruler .points{min-width:0}

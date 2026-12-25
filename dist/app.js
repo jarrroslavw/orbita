@@ -197,7 +197,9 @@ function resetView(){yaw={h2:-.17,atom:.08,complex:.59,salt:-.26,cell:-.19,hybri
 function defaults(){params={anti:false,zoom:1,extra:false,count:6,hide:false,z:1,c:1,T:298,ea:45}}
 function init(which){
 id=which
-$('saltCell').hidden=id!=='salt'
+const link=chemistry.lessons[id]
+$('saltCell').hidden=!link
+if(link)$('saltCell').textContent=link.label+' · '+(link.cod?'COD '+link.cod:'CID '+link.cid)+' →'
 $('lesson').dataset.scene=id;topic=topics[id];document.title='Orbita · '+topic.title
 $('topic').textContent=topic.name+'  /  '+topic.symbol;query('h1').textContent=topic.title
 query('h1').style.fontSize=topic.title.length>11?'clamp(30px,3.4vw,64px)':''
@@ -267,8 +269,10 @@ if(id==='complex'&&params.count<6&&stage===3){title='Неполная сфера
 query('h2').textContent=title;$('desc').textContent=desc
 Array.from($('bar').children).forEach((el,i)=>el.classList.toggle('on',i===stage))
 $('plot').hidden=!['h2','rate','cell'].includes(id)}
-if(id==='salt'){
- const href='#cod?q=9008678&t='+Math.round(t*1000)+'&ions='+Number(params.hide)
+const link=chemistry.lessons[id]
+if(link){
+ const dest=link.cod?'#cod?q='+link.cod:'#db?cid='+link.cid
+ const href=dest+'&t='+(id==='h2'?+(t*1000).toFixed(6):Math.round(t*1000))+'&'+link.param+'='+Number(params[link.key])
  if($('saltCell').hash!==href)$('saltCell').href=href
 }
 $('progress').value=t*1000;$('bar').style.setProperty('--f',t/3*100+'%')
@@ -312,7 +316,7 @@ for(let k of Object.keys(topics))$('lessonTopic').add(new Option(topics[k].name,
 $('saltCell').onclick=e=>{
  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
  const state=$('saltCell').hash.split('&').slice(1).join('&')
- history.replaceState(history.state,'','#salt?'+state)
+ history.replaceState(history.state,'','#'+id+'?'+state)
 }
 $('lessonTopic').onchange=()=>location.hash=$('lessonTopic').value
 function readings(){
@@ -326,9 +330,10 @@ logbook[id]=[line,...(logbook[id]||[])].slice(0,4);readings();dirty=true}
 $('restore').onclick=()=>{defaults();resetView();go(0,true);resetControls();readings()}
 window.lessonRoute=(k,state)=>{
 run(false);if(k!==id)init(k)
-if(k==='salt'&&state.has('t')){
- go(Number(state.get('t'))/1000||0,true)
- params.hide=state.get('ions')==='1'
+if(chemistry.lessons[k]&&state.has('t')){
+ const restored=chemistry.read(k,state)
+ go(restored.t/1000,true)
+ params[chemistry.lessons[k].key]=restored.value
  resetControls()
  $('saltCell').focus({preventScroll:true})
 }

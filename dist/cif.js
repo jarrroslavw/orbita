@@ -60,21 +60,25 @@ function readCODCell(source){
  return [cell,points,tags._journal_paper_doi||'']
 }
 
-function cellGeometry([cell,sites],repeat){
+function cellTransform([cell,sites]){
  const [a,b,c,al,be,ga]=cell
  const rad=Math.PI/180
  const ca=Math.cos(al*rad),cb=Math.cos(be*rad),cg=Math.cos(ga*rad),sg=Math.sin(ga*rad)
  const cy=(ca-cb*cg)/sg,cz=Math.sqrt(1-cb*cb-cy*cy)
  if(!sites.length||!cell.every(x=>Number.isFinite(x)&&x>0)||!Number.isFinite(cz)||cz<=0||sg<=0)throw Error('Некорректная ячейка')
  const cart=(x,y,z)=>[a*x+b*cg*y+c*cb*z,b*sg*y+c*cy*z,c*cz*z]
- const atoms=[],edges=[],frame=[]
- for(const [n,...p] of sites){
+ return {cart,volume:a*b*c*sg*cz}
+}
+function cellGeometry(raw,repeat){
+ const {cart,volume}=cellTransform(raw),sites=raw[1]
+ const atoms=[],edges=[],frame=[],siteIndex=[]
+ for(const [index,[n,...p]] of sites.entries()){
   const axes=p.map(x=>{
    if(!Number.isFinite(x))throw Error('Неизвестная координата')
    const t=x<.00001||x>.99999?0:x
    return Array.from({length:repeat+(t===0?1:0)},(_,k)=>k+t)
   })
-  for(const x of axes[0])for(const y of axes[1])for(const z of axes[2])atoms.push([n,...cart(x,y,z),0])
+  for(const x of axes[0])for(const y of axes[1])for(const z of axes[2]){atoms.push([n,...cart(x,y,z),0]);siteIndex.push(index)}
  }
  if(atoms.length>900)throw Error('Для повтора слишком много узлов. Выбери одну ячейку.')
  const near=atoms.map(()=>Infinity),pairs=[]
@@ -88,5 +92,5 @@ function cellGeometry([cell,sites],repeat){
   const vertex=k=>cart(...[1,2,4].map(bit=>k&bit?repeat:0))
   frame.push([vertex(i),vertex(i|j)])
  }
- return {atoms,edges,frame,volume:a*b*c*sg*cz}
+ return {atoms,edges,frame,volume,siteIndex}
 }

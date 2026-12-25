@@ -1,7 +1,11 @@
 const canvas=document.querySelector('#viewport canvas'),ctx=canvas.getContext('2d')
 let angle=.32,tilt=-.23,zoom=1,spin=false,labels=false,picked=[],drag,positions=[],queued=false
 const palette=z=>({1:'#e1e8fe',6:'#778399',7:'#447aff',8:'#f84a40',16:'#ebbc3a',17:'#4ac46a'})[z]||'#'+(E(z)?.[4]||'88aacc')
+let instrument,environment
 function display(p,keep=false){
+$('work').classList.remove('waitingCID')
+chemistry.back($('compoundBack'),mode==='db'&&!p.source&&chemistry.lesson('cid',p.CID))
+chemistry.links($('recordLinks'),p.source==='COD'?'cod':'cid',mode==='build'?0:Number(String(p.CID).replace(/^COD /,'')))
 model=p;let edit=mode==='build',a=p.atoms
 if(!keep){hoverBond=null;picked=edit&&a.length?[0]:[];reset()}
 $('edit').hidden=$('download').hidden=$('pub').hidden=edit
@@ -23,11 +27,20 @@ if(!edit&&!p.source){
  $('details').after(props)
 }
 if(!edit){$('pub').href=p.url||'https://pubchem.ncbi.nlm.nih.gov/compound/'+p.CID;$('pub').textContent='Запись '+(p.source||'PubChem');$('edit').hidden=$('download').hidden=!!p.cell}
+$('ruler').hidden=edit||p.dim!==3
+$('coord').hidden=!p.raw
+environment=p.raw?coordination($('coord'),p.raw):null
+instrument=$('ruler').hidden?null:ruler($('ruler'),p,s=>{
+ if(s.ids[0]!=null&&environment)environment.center(p.siteIndex[s.ids[0]])
+ picked=s.ids.filter(i=>i!==null)
+ selection()
+})
 selection();invalidate()}
 function selection(){
 let [i,j]=picked,[a,b]=picked.map(k=>model.atoms[k]),pair=a&&b,edit=mode==='build'
 let name=picked.map(k=>sym(model.atoms[k][0])+(k+1)).join(' · ')
 $('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3].map(d=>a[d]-b[d])).toFixed(3)+' Å':''):a?name+' · '+names[a[0]-1]+(model.cell?'':' · заряд '+a[4]):'Выбери два атома для измерения расстояния.'
+if(!edit&&model.dim===3)$('measure').textContent=name
 if(model.dim===2&&!picked.length)$('measure').textContent='Плоская схема · нажми на атом, чтобы узнать его заряд.'
 if(edit)syncEditor()
 invalidate()}
@@ -35,17 +48,24 @@ function reset(){anchor=null;angle=model.dim===3?.36:0;tilt=model.dim===3?-.31:0
 function invalidate(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 function draw(){
 queued=false;if(!['build','db'].includes(mode)||!model)return
+if(spin){angle+=.009;invalidate()}
+const result=paintStructure(canvas,model,{angle,tilt,zoom,labels,picked},true)
+positions=result.positions;bars=result.bars;viewScale=result.scale
+}
+// Canvas projection for independent panels. Only the main viewport owns WebGL.
+function paintStructure(canvas,model,{angle,tilt,zoom,labels,picked,scale},main=false){
+const ctx=canvas.getContext('2d')
 let W=canvas.clientWidth,H=canvas.clientHeight,d=Math.min(2,devicePixelRatio)
-if(!W||!H)return
+let positions=[],bars=[]
+if(!W||!H)return {positions,bars,scale:1}
 if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){canvas.width=W*d;canvas.height=H*d}
 ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H)
 let atoms=model.atoms
-if($('gl'))$('gl').hidden=!atoms.length||model.dim===2;if(!atoms.length){positions=[];ctx.fillStyle='#b3c0d0';ctx.font='16px Arial';ctx.textAlign='center';ctx.fillText('Добавь первый атом',W/2,H/2);return}
-if(spin){angle+=.009;invalidate()}
+if(main&&$('gl'))$('gl').hidden=!atoms.length||model.dim===2;if(!atoms.length){positions=[];ctx.fillStyle='#b3c0d0';ctx.font='16px Arial';ctx.textAlign='center';ctx.fillText('Добавь первый атом',W/2,H/2);return {positions,bars,scale:1}}
 let C=[1,2,3].map(k=>atoms.reduce((n,a)=>n+a[k],0)/atoms.length)
 let R=Math.max(1.4,...atoms.map(a=>Math.hypot(...C.map((v,k)=>a[k+1]-v))))
-let S=Math.min(W*.45,(H-82)*.49)/(R+.55)*zoom,ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt)
-if(mode==="build"){if(anchor&&anchor.n===atoms.length){C=anchor.C;S=anchor.S*zoom}else anchor={n:atoms.length,C,S:S/zoom}}
+let S=(scale||Math.min(W*.45,(H-(main?82:18))*.49)/(R+.55))*zoom,ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt)
+if(main&&mode==="build"){if(anchor&&anchor.n===atoms.length){C=anchor.C;S=anchor.S*zoom}else anchor={n:atoms.length,C,S:S/zoom}}
 positions=atoms.map(([n,X,Y,Z,q],i)=>{
 let x=X-C[0],y=Y-C[1],z=Z-C[2],v=z*ca-x*sa
 return {i,n,q,x:W/2+(x*ca+z*sa)*S,y:H/2-10-(y*ct-v*st)*S,z:v*ct+y*st,r:Math.max(3,S*(n===1?.23:n===6?.36:.39))}})
@@ -58,7 +78,7 @@ if(model.frame){
  for(const [a,b] of model.frame){ctx.beginPath();ctx.moveTo(...projectCell(a));ctx.lineTo(...projectCell(b));ctx.stroke()}
  ctx.restore()
 }
-viewScale=S;bars=[];let jobs=[],gpu=webgl&&model.dim===3
+let jobs=[],gpu=main&&webgl&&model.dim===3
 for(let [i,j,b] of model.edges||model.bonds){
 if(b>3)continue
 let a=positions[i],c=positions[j],L=Math.hypot(a.x-c.x,a.y-c.y)||1
@@ -75,7 +95,9 @@ ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
 if(picked.includes(i)){ctx.strokeStyle='#ff9365';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
 if(labels||q&&!model.cell||model.dim===2||picked.includes(i)){
 ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(18,Math.max(12,r*.7))+'px Arial';ctx.fillStyle='white';ctx.lineWidth=2;ctx.strokeStyle='#151522bd';let s=sym(n)+charge(q);ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}}])
-jobs.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]())}
+jobs.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]())
+return {positions,bars,scale:S}
+}
 let bars=[],viewScale=1,anchor=null,hoverBond=null
 const atomAt=(x,y)=>positions.filter(p=>Math.hypot(x-p.x,y-p.y)<=p.r+2).sort((a,b)=>b.z-a.z)[0]
 function bondAt(x,y){
@@ -118,6 +140,7 @@ return}
 if(mode==='build'&&d.bar){
 let {i,j}=d.bar,b=draft.bonds.find(([a,c])=>a===i&&c===j)
 if(b){change(()=>{b[2]=b[2]%3+1;picked=[i,j];$('notice').textContent='Кратность связи · '+b[2];check(i);check(j)});return}}
+if(instrument)return instrument.pick(d.i)
 if(d.i==null)picked=[];else if(picked.includes(d.i))picked=picked.filter(i=>i!==d.i);else picked=[...picked.slice(-1),d.i]
 selection()}
 canvas.onpointercancel=()=>{if(drag?.original&&mode==='build')draft.atoms[drag.i]=drag.original;drag=null;selection()}
@@ -127,4 +150,4 @@ canvas.onwheel=e=>{if(e.ctrlKey)return;e.preventDefault();resize(e.deltaY<0?1.1:
 $('less').onclick=()=>resize(.8);$('more').onclick=()=>resize(1.25);$('home').onclick=reset
 $('spin').onclick=()=>{spin=!spin;$('spin').classList.toggle('on',spin);invalidate()}
 $('labels').onclick=()=>{labels=!labels;$('labels').classList.toggle('on',labels);invalidate()}
-onresize=invalidate
+onresize=()=>{invalidate();environment?.draw()}

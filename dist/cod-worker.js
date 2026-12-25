@@ -9,6 +9,7 @@ function signature(s){
 }
 const system=n=>n<1?0:n<=2?1:n<=15?2:n<=74?3:n<=142?4:n<=167?5:n<=194?6:7
 function search(q){
+ if(q.ids)return postMessage({byId:q.ids.map(id=>data.find(r=>r[0]===id))})
  const {text,only,sy,sg,els,year}=q
  const code=text.replace(/^COD\s*/i,'')
  const formula=signature(text.replace(/\s/g,''))
