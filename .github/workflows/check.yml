@@ -11,3 +11,49 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/check.py
+
+  publish:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: orbita-public-site
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check public files
+        run: |
+          test -f dist/index.html
+          test -z "$(find dist -type l -print -quit)"
+          test -z "$(find dist -type f ! -name '*.html' ! -name '*.js' ! -name '*.css' ! -name '*.json' ! -name '*.cif' ! -name '*.sdf' ! -name 'three-license.txt' -print -quit)"
+      - uses: actions/checkout@v4
+        with:
+          repository: jarrroslavw/orbita-site
+          ref: main
+          path: publication
+          ssh-key: ${{ secrets.ORBITA_PAGES_KEY }}
+      - name: Publish only the validated static files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "A newer push has superseded this run."
+            exit 0
+          fi
+          rsync -a --delete --exclude='/.git' dist/ publication/
+          cd publication
+          touch .nojekyll
+          git config user.name "Orbita Pages"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Published files already match."
+            exit 0
+          fi
+          git commit -m "Publish Orbita build $GITHUB_RUN_NUMBER"
+          git push origin HEAD:main
