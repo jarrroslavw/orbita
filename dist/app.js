@@ -197,6 +197,7 @@ function resetView(){yaw={h2:-.17,atom:.08,complex:.59,salt:-.26,cell:-.19,hybri
 function defaults(){params={anti:false,zoom:1,extra:false,count:6,hide:false,z:1,c:1,T:298,ea:45}}
 function init(which){
 id=which
+$('saltCell').hidden=id!=='salt'
 $('lesson').dataset.scene=id;topic=topics[id];document.title='Orbita · '+topic.title
 $('topic').textContent=topic.name+'  /  '+topic.symbol;query('h1').textContent=topic.title
 query('h1').style.fontSize=topic.title.length>11?'clamp(30px,3.4vw,64px)':''
@@ -266,6 +267,10 @@ if(id==='complex'&&params.count<6&&stage===3){title='Неполная сфера
 query('h2').textContent=title;$('desc').textContent=desc
 Array.from($('bar').children).forEach((el,i)=>el.classList.toggle('on',i===stage))
 $('plot').hidden=!['h2','rate','cell'].includes(id)}
+if(id==='salt'){
+ const href='#cod?q=9008678&t='+Math.round(t*1000)+'&ions='+Number(params.hide)
+ if($('saltCell').hash!==href)$('saltCell').href=href
+}
 $('progress').value=t*1000;$('bar').style.setProperty('--f',t/3*100+'%')
 $('caption').textContent=id==='cell'?'Zn  |  Zn²⁺  ‖  Cu²⁺  |  Cu':id==='h2'?'Потяни, чтобы вращать':id==='atom'?['Протон','1s','2pₓ','3dₓᵧ'][stage]:'Вращение мышью или пальцем'
 if(id==='h2')$('caption').textContent='Меняй расстояние на графике';sliders.forEach(f=>f());if(!$('plot').hidden)graph();draw()}
@@ -304,6 +309,11 @@ if(dirty){dirty=false;update()}}
 let logbook={}
 try{logbook=JSON.parse(localStorage.getItem('orbita.log')||'{}')||{}}catch{}
 for(let k of Object.keys(topics))$('lessonTopic').add(new Option(topics[k].name,k))
+$('saltCell').onclick=e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+ const state=$('saltCell').hash.split('&').slice(1).join('&')
+ history.replaceState(history.state,'','#salt?'+state)
+}
 $('lessonTopic').onchange=()=>location.hash=$('lessonTopic').value
 function readings(){
 try{localStorage.setItem('orbita.log',JSON.stringify(logbook))}catch{}
@@ -314,8 +324,14 @@ $('record').onclick=()=>{
 let line={h2:fmt(distance(),2)+' пм · '+fmt(energy(distance()))+' эВ (осн. состояние) · '+(params.anti?'σ*':'σ'),cell:'a(Zn²⁺) '+fmt(params.z,3)+' · a(Cu²⁺) '+fmt(params.c,3)+' · '+fmt(voltage(params.z,params.c),3)+' В',rate:params.T+' К · '+params.ea+' кДж/моль · k/k₂₉₈ = '+ratio(params.T).toPrecision(3),complex:'Молекул воды в кадре · '+axes.flatMap(v=>[v,v]).slice(0,params.count).filter((_,i)=>t>.1+i*.12).length,atom:topic.steps[stage]+' · масштаб '+fmt(params.zoom)+'×',hybrid:topic.steps[stage]+(params.extra?' · все орбитали':' · гибриды'),salt:topic.steps[stage]+(params.hide?' · только ионы':' · с водой')}[id]
 logbook[id]=[line,...(logbook[id]||[])].slice(0,4);readings();dirty=true}
 $('restore').onclick=()=>{defaults();resetView();go(0,true);resetControls();readings()}
-window.lessonRoute=k=>{
+window.lessonRoute=(k,state)=>{
 run(false);if(k!==id)init(k)
+if(k==='salt'&&state.has('t')){
+ go(Number(state.get('t'))/1000||0,true)
+ params.hide=state.get('ions')==='1'
+ resetControls()
+ $('saltCell').focus({preventScroll:true})
+}
 $('lesson').classList.add('practice');$('lessonTopic').value=k
 $('learn').href='#'+k
 readings();dirty=true;prevStage=-1}

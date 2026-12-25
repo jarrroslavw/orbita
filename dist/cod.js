@@ -4,6 +4,8 @@ const cod=(()=>{
   const ru=Object.keys(names).find(k=>names[k].toLowerCase()===r[2].toLowerCase())
   return ru?ru[0].toUpperCase()+ru.slice(1):r[2]||r[1]||'COD '+r[0]
  }
+ // Pinned local row from the COD index, checked by scripts/check.py.
+ const halite=[9008678,'ClNa','Halite','F m -3 m',225,1963,14]
  const sys=['','Триклинная','Моноклинная','Ромбическая','Тетрагональная','Тригональная','Гексагональная','Кубическая']
  const status=s=>$('codStatus').textContent=s,fmt=n=>n.toLocaleString('ru-RU')
  let worker,query,sequence=0,active=0,current,raw,cache,slot,examples
@@ -31,12 +33,16 @@ const cod=(()=>{
   display(p)
   facts('facts',[['Формула COD',r[1]],['Группа',r[3]],['Номер группы',r[4]||'—'],['Год',r[5]],['a · b · c, Å',cell.slice(0,3).map(x=>+x.toFixed(5)).join(' · ')],['α · β · γ, °',cell.slice(3).map(x=>+x.toFixed(4)).join(' · ')],['Объём, Å³',g.volume.toFixed(2)],['Узлов в ячейке',sites.length]])
   $('codInfo').textContent=(r[6]?'Локальная модель':'Модель из CIF')+(doi?' · DOI '+doi:'')
+  if(r[0]===halite[0])$('codInfo').textContent='Галит · COD 9008678 · координаты из CIF с учётом симметрии. Условия измерения в подборке не указаны. Сравни шесть соседей Cl⁻ в решётке с его окружением в воде.'
   $('repeatCell').value=repeat
   $('cellTools').hidden=false
  }
  async function choose(r,manual=true){
   const token=++active
   current=r;raw=null
+  const salt=r[0]===halite[0]
+  $('saltBack').hidden=!salt
+  $('work').classList.toggle('saltCell',salt)
   for(const b of $('codList').children)b.classList.toggle('on',+b.dataset.id===r[0])
   $('cellTools').hidden=true
   $('codInfo').textContent='Загрузка COD '+r[0]+'…'
@@ -70,14 +76,16 @@ const cod=(()=>{
     result=readCODCell(source)
    }
    if(token!==active)return
+   if(!result)throw Error('Координаты отсутствуют в локальной подборке.')
    raw=result
    $('work').classList.remove('noCell')
    render()
    if(manual&&innerWidth<=780)$('viewport').scrollIntoView({block:'center'})
   }catch(e){
    if(token!==active)return
+   raw=null
    $('work').classList.add('noCell')
-   $('codInfo').textContent=title(r)+' · COD '+r[0]+' · '+r[1]+' · '+r[3]+' · '+(r[5]||'')+'. '+(e instanceof TypeError||e.name==='TimeoutError'?'Сервер CIF не отвечает. Попробуй позже или открой файл напрямую.':e.message||'Нет доступной 3D-модели.')
+   $('codInfo').textContent=title(r)+' · COD '+r[0]+' · '+r[1]+' · '+r[3]+' · '+(r[5]||'')+'. '+(r[6]?'Не удалось открыть локальную ячейку. Повтори поиск или открой CIF.':e instanceof TypeError||e.name==='TimeoutError'?'Сервер CIF не отвечает. Попробуй позже или открой файл напрямую.':e.message||'Нет доступной 3D-модели.')
   }
  }
  function remoteParams(q){
@@ -136,7 +144,7 @@ const cod=(()=>{
      $('serverSearch').hidden=!query.text
      status(d.total?'Найдено '+fmt(d.total)+' · локальных моделей '+fmt(d.models):'Совпадений нет. Проверь формулу или убери фильтры.')
      if(d.rows.length){if(!$('codPanel').hidden)choose(d.rows[0],false)}
-     else if(!$('codPanel').hidden){active++;$('work').classList.add('noCell');$('codInfo').textContent='';$('codLinks').hidden=true;$('cellTools').hidden=true}
+     else if(!$('codPanel').hidden){active++;current=raw=null;$('saltBack').hidden=true;$('work').classList.remove('saltCell');$('work').classList.add('noCell');$('codInfo').textContent='';$('codLinks').hidden=true;$('cellTools').hidden=true}
     }
     show(d.rows,d.start>0)
     for(const b of $('codList').children)b.classList.toggle('on',+b.dataset.id===current?.[0])
@@ -158,7 +166,7 @@ const cod=(()=>{
    <button type="button" id="serverSearch" hidden>Обновить с сервера COD</button><p id="liveNote" role="status"></p>
    <div id="codStatus" role="status"></div><div id="codList"></div><button id="codMore" hidden>Ещё 40</button>
    <p class="note">Снимок COD от 06.07.2026 · <a href="https://huggingface.co/datasets/LMucko/crystallography-open-database" target="_blank" rel="noopener">Источник</a> · <a id="liveCOD" target="_blank" rel="noopener" href="https://www.crystallography.net/cod/search.html">Поиск на сайте COD ↗</a></p></section>`)
-  $('work').querySelector('article').insertAdjacentHTML('afterbegin',`<div id="codView" hidden><div id="codLinks" hidden><a id="codRecord" target="_blank" rel="noopener">Карточка COD ↗</a><a id="rawCif" target="_blank" rel="noopener">Файл CIF ↗</a></div><p id="codInfo" role="status"></p>
+  $('work').querySelector('article').insertAdjacentHTML('afterbegin',`<div id="codView" hidden><a id="saltBack" class="returnLink" href="#salt" hidden>← К опыту «Растворение NaCl»</a><div id="codLinks" hidden><a id="codRecord" target="_blank" rel="noopener">Карточка COD ↗</a><a id="rawCif" target="_blank" rel="noopener">Файл CIF ↗</a></div><p id="codInfo" role="status"></p>
   <div id="cellTools" hidden><select id="repeatCell" aria-label="Число ячеек"><option value="1">1 × 1 × 1</option><option value="2">2 × 2 × 2</option><option value="3">3 × 3 × 3</option></select><label class="codToggle"><input type="checkbox" id="neighbors" checked> Соседи</label></div></div>`)
   sys.slice(1).forEach((s,i)=>$('codSystem').add(new Option(s,i+1)))
   for(const q of ['NaCl','SiO₂','TiO₂','CaCO₃','Алмаз','Сбросить']){
@@ -184,10 +192,27 @@ const cod=(()=>{
   active++
   $('codPanel').hidden=$('codView').hidden=!on
   $('work').classList.toggle('noCell',on)
-  if(!on){liveID++;return}
-  const q=new URLSearchParams(location.hash.split('?')[1]).get('q')
+  if(!on){liveID++;$('work').classList.remove('saltCell');return}
+  const state=new URLSearchParams(location.hash.split('?')[1]),q=state.get('q')
+  $('saltBack').href='#salt'
+  if(q===String(halite[0])){
+   liveID++;query=null;remoteRows=null
+   worker?.terminate();worker=null
+   $('codForm').reset();$('codQ').value=q
+   $('codMore').hidden=$('serverSearch').hidden=true
+   $('liveNote').textContent=''
+   $('liveCOD').href=endpoint+'result?id='+q
+   status('Галит · локальная ячейка COD')
+   if(state.has('t')){
+    const t=Math.max(0,Math.min(3000,Math.round(Number(state.get('t'))||0)))
+    $('saltBack').href='#salt?t='+t+'&ions='+Number(state.get('ions')==='1')
+   }
+   show([halite]);choose(halite,false)
+   requestAnimationFrame(()=>{if(!$('codView').hidden)$('saltBack').focus({preventScroll:true})})
+   return
+  }
   if(q){$('codForm').reset();$('codQ').value=q;search();return}
-  if(current&&raw){$('work').classList.remove('noCell');render();return}
+  if(current&&raw){$('work').classList.toggle('saltCell',current[0]===halite[0]);$('work').classList.remove('noCell');render();return}
   if(query)return search()
   const token=active
   try{
