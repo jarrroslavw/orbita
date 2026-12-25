@@ -56,10 +56,10 @@ function list(arr,msg){
 $('status').textContent=msg;$('list').replaceChildren()
 for(let p of arr){
 let b=el('button',label(p).slice(0,75));b.dataset.id=p.CID
-b.append(el('em',sub(p.MolecularFormula)+'   ·   CID '+p.CID+(p.dim?'   ·   '+p.dim+'D':'')))
+b.append(el('em',sub(p.MolecularFormula)+'   ·   '+(p.source?'':'CID ')+p.CID+(p.dim?'   ·   '+p.dim+'D':'')))
 b.onclick=()=>openMol(p);$('list').append(b)}
 $('list').scrollTop=0;highlight()}
-function highlight(){for(let b of $('list').children)b.classList.toggle('on',+b.dataset.id===selected?.CID)}
+function highlight(){for(let b of $('list').children)b.classList.toggle('on',b.dataset.id===String(selected?.CID))}
 async function openMol(p){
 let key=++requestID
 try{
@@ -71,14 +71,22 @@ if(key!==requestID)return
 if(raw){let data=compact(raw);if(data){Object.assign(p,data);saved.set(p.CID,p);break}}}
 if(!p.dim){$('status').textContent='В записи нет координат. Выбери другую структуру.';return}
 $('status').textContent='PubChem · загружена структура CID '+p.CID}
-selected=p;highlight();let item=$('list').querySelector('[data-id="'+p.CID+'"] em');if(item&&!item.textContent.endsWith('D'))item.textContent+='   ·   '+p.dim+'D'
+if(!library.some(x=>x.CID===p.CID))library.push(p);selected=p;highlight();let item=$('list').querySelector('[data-id="'+p.CID+'"] em');if(item&&!item.textContent.endsWith('D'))item.textContent+='   ·   '+p.dim+'D'
 if(mode==='db'){display(p);if(innerWidth<=780)$('viewport').parentNode.scrollIntoView({block:'start'})}
 }catch(e){if(key===requestID)$('status').textContent='Не удалось получить координаты. Доступны структуры из подборки.'}}
-function all(){queryID++;requestID++;$('query').value='';list(pack,'Структур в подборке PubChem · '+pack.length)}
+function all(){queryID++;requestID++;$('query').value='';$('type').value='auto';list(library.length?library:pack,'Структур в подборке · '+(library.length||pack.length))}
 async function search(e){
 e.preventDefault();let q=normal($('query').value);if(!q)return all()
 let ticket=++queryID;requestID++
 let type=$('type').value
+if(type==='rcsb'){
+let id=q.toUpperCase()
+if(!/^[A-Z0-9]{1,5}$/.test(id))return list([],'Введи код компонента, например ATP.')
+try{
+let p=library.find(x=>x.CID==='PDB '+id)
+if(!p){list([],'Запрашиваю координаты RCSB PDB…');let r=await fetch('https://files.rcsb.org/ligands/download/'+id+'_ideal.sdf',{signal:AbortSignal.timeout(13000)});if(!r.ok)throw Error();p=ligand(id,await r.text());library.push(p)}
+if(ticket===queryID){list([p],'RCSB PDB');openMol(p)}
+}catch{if(ticket===queryID)list([],'Нет доступной SDF-структуры для этого кода.')};return}
 if(type==='auto')type=/^(CID\s*)?\d+$/i.test(q)?'cid':/^(?:[A-Z][a-z]?\d*)+$/.test(q)?'fastformula':'name'
 let key=q.toLowerCase(),cid=+q.replace(/^cid\s*/i,'')
 let local=pack.filter(p=>type==='cid'?cid===p.CID:type==='fastformula'?p.MolecularFormula===q:[p.Title,p.IUPACName,ru[p.CID]].some(x=>x?.toLowerCase()===key))
@@ -99,19 +107,11 @@ if(!arr.length){list(fallback,fallback.length?'Близкие варианты �
 list(arr,'PubChem · показано '+arr.length+(arr.length===24?' (первые результаты)':''))
 if(arr.length===1||type==='fastformula')openMol(arr[0])
 }catch(err){if(ticket===queryID)list(fallback,'Нет ответа от базы. Поиск в подборке · '+fallback.length)}}
-function route(){
-mode=['build','table'].includes(location.hash.slice(1))?location.hash.slice(1):'db'
-for(let id of ['table','db','build'])$(id).hidden=mode!==id
-$('work').hidden=mode==='table';$('work').classList.toggle('editing',mode==='build')
-document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+mode))
-document.title='Orbita · '+$(mode).querySelector('h1').textContent
-if(mode==='db')display(selected);else if(mode==='build')display(draft);else inspect(chosen,true)
-scrollTo(0,0)}
 async function start(){
 ;[elements,pack]=await Promise.all(['elements.json','pack.json'].map(p=>fetch(p).then(r=>r.json())))
 let order=[2519,2244,241,702,5793,5234,54670067,962,5957,750,1118,24462]
 pack.sort((a,b)=>(order.indexOf(b.CID)<0?0:100-order.indexOf(b.CID))-(order.indexOf(a.CID)<0?0:100-order.indexOf(a.CID)))
 pack.forEach(p=>saved.set(p.CID,p));selected=pack[0]
-table();editor();all();route();onhashchange=route
-$('all').onclick=all;document.querySelector('form').onsubmit=search}
+table();editor();await prepareAtlas();all();route();window.addEventListener('hashchange',route)
+$('all').onclick=all;$('db').querySelector('form').onsubmit=search}
 window.addEventListener('DOMContentLoaded',start)

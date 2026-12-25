@@ -1,0 +1,55 @@
+let library=[],facet=0,count=24,sv=0,restoreAtlas=false
+const options=['Все','3D','2D','Кристаллы COD','Лиганды RCSB','PubChem']
+function ligand(id,s){
+let m=parseMol(s),counts={}
+for(let [n] of m.atoms)counts[sym(n)]=(counts[sym(n)]||0)+1
+return {...m,CID:'PDB '+id,source:'RCSB',Title:id+' · '+({ATP:'Аденозинтрифосфат',ADP:'Аденозиндифосфат',HEM:'Гем',GLC:'Глюкоза',FAD:'Флавинадениндинуклеотид',NAD:'Никотинамидадениндинуклеотид',GLY:'Глицин',TRP:'Триптофан',ALA:'Аланин',PHE:'Фенилаланин',CYS:'Цистеин'}[id]||'Лиганд PDB'),MolecularFormula:Object.keys(counts).sort().map(k=>k+(counts[k]===1?'':counts[k])).join(''),IUPACName:'Идеализированные координаты компонента из словаря RCSB PDB.',url:'https://www.rcsb.org/ligand/'+id}}
+async function prepareAtlas(){
+let [crys,bag]=await Promise.all(['crystals.json','ligands.json'].map(x=>fetch(x).then(r=>r.json())))
+let lig=[];for(let [id,s] of Object.entries(bag)){try{lig.push(ligand(id,s))}catch{}}
+library=[pack[0],crys[0],lig[0],crys[6],...pack.slice(1,9),...crys.filter((x,i)=>i!==0&&i!==6),...lig.slice(1),...pack.slice(9)].filter(Boolean)
+for(let [k,v] of Object.entries({...topics,geometry:{name:'Геометрия молекул'}})){let a=el('a',v.name);a.href='#'+k;$('lessons').append(a)}
+options.forEach((name,i)=>{let b=el('button',name);b.onclick=()=>{facet=i;count=24;cards()};$('facets').append(b)})
+$('needle').oninput=()=>{count=24;cards()};$('nextCards').onclick=()=>{count+=24;cards()}
+$('discover').onsubmit=e=>{e.preventDefault();let q=$('needle').value.trim();if(!q)return
+$('query').value=q;$('type').value=facet===4?'rcsb':'auto';location.hash='db';$('db').querySelector('form').requestSubmit()}
+$('type').add(new Option('Код RCSB PDB','rcsb'))
+$('db').querySelector('h1').insertAdjacentHTML('afterend','<a class="returnLink" href="#atlas">Открыть атлас</a>')
+$('db').querySelector('small').textContent='PubChem · RCSB · COD'
+$('all').onclick=all
+}
+function thumb(p){
+let canvas=el('canvas');canvas.width=400;canvas.height=220;let g=canvas.getContext('2d')
+let a=p.atoms.map(([n,x,y,z])=>[n,x*.87+.49*z,y*.94-.34*z,z-.43*x+.27*y]),xs=a.map(p=>p[1]),ys=a.map(p=>p[2])
+let mx=(Math.max(...xs)+Math.min(...xs))/2,my=(Math.max(...ys)+Math.min(...ys))/2,S=Math.min(320/(1+Math.max(...xs)-Math.min(...xs)),188/(1+Math.max(...ys)-Math.min(...ys)),65)
+for(let v of a){v[1]=200+S*(v[1]-mx);v[2]=110-S*(v[2]-my)}
+g.lineWidth=3;g.strokeStyle='#868fa8'
+for(let [i,j,b] of p.edges||p.bonds){if(b>3)continue;g.beginPath();g.moveTo(a[i][1],a[i][2]);g.lineTo(a[j][1],a[j][2]);g.stroke()}
+for(let [n,x,y] of a.sort((a,b)=>a[3]-b[3])){let r=Math.max(3,S*(n===1?.22:.4)),grad=g.createRadialGradient(x-r*.34,y-r*.42,0,x,y,r);grad.addColorStop(0,'#fff');grad.addColorStop(.27,palette(n));grad.addColorStop(1,'#192230');g.fillStyle=grad;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+return canvas}
+function cards(){
+let q=normal($('needle').value).toLowerCase(),arr=library.filter(p=>(!facet||[true,p.dim===3,p.dim===2,p.source==='COD',p.source==='RCSB',!p.source][facet])&&[p.Title,p.MolecularFormula,p.CID,ru[p.CID]].join(' ').toLowerCase().includes(q))
+Array.from($('facets').children).forEach((b,i)=>b.classList.toggle('on',i===facet))
+$('hits').textContent=arr.length?'Структур в подборке · '+arr.length:'В подборке нет совпадений. Нажми «Искать» для поиска в базе.'
+$('cards').replaceChildren();$('nextCards').hidden=count>=arr.length
+for(let p of arr.slice(0,count)){let b=el('button');b.append(thumb(p),el('span',label(p)),el('em',sub(p.MolecularFormula)+' · '+p.dim+'D · '+(p.source||'PubChem')));b.onclick=()=>{
+sv=scrollY;restoreAtlas=true;queryID++;requestID++;selected=p;$('query').value='';list([p],'Выбрано из атласа');location.hash='db'};$('cards').append(b)}}
+function route(){
+let h=location.hash.slice(1)||'h2',k=h.replace(/^lab\//,''),experiment=h.startsWith('lab/')
+mode=['table','db','build','atlas','geometry'].includes(h)?h:'lesson'
+let lesson=mode==='lesson',catalog=mode==='atlas',geometry=mode==='geometry'
+$('lesson').hidden=!lesson;$('tools').hidden=lesson||geometry;$('geometry').hidden=!geometry
+$('work').hidden=!['db','build'].includes(mode);$('work').classList.toggle('editing',mode==='build')
+for(let id of ['db','build','table'])$(id).hidden=mode!==id
+$('gallery').hidden=!catalog
+let tab=lesson?(experiment?'lab':'learn'):({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
+for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab)
+if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2',experiment)
+else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html'}
+else if(catalog)cards()
+else if(mode==='table')inspect(chosen,true)
+else display(mode==='db'?selected:draft)
+document.title='Orbita · '+$(tab).textContent
+scrollTo(0,catalog&&restoreAtlas?sv:0);if(catalog)restoreAtlas=false
+let panel=lesson?$('lesson'):geometry?$('geometry'):catalog?$('gallery'):mode==='table'?$('table'):$('work')
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)panel.animate([{opacity:.38,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}

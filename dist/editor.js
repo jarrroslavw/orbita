@@ -84,3 +84,8 @@ location.hash='build'}
 $('read').onclick=()=>$('file').click();$('file').onchange=async()=>{
 let f=$('file').files[0];if(!f)return
 try{if(f.size>4000000)throw Error('Файл больше 4 МБ');let p=parseMol(await f.text());change(()=>{draft=p;picked=[0];reset()})}catch(e){$('notice').textContent=e.message}finally{$('file').value=''}}}
+
+window.addEventListener('keydown',e=>{
+if(mode!=='build'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+if(e.key==='Delete'&&picked.length)$('remove').click()})
