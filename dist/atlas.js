@@ -37,10 +37,13 @@ $('cards').replaceChildren();$('nextCards').hidden=count>=arr.length
 for(let p of arr.slice(0,count)){let b=el('button');b.append(thumb(p),el('span',label(p)),el('em',sub(p.MolecularFormula)+' · '+p.dim+'D · '+(p.source||'PubChem')));b.onclick=()=>{
 sv=scrollY;restoreAtlas=true;queryID++;requestID++;selected=p;$('query').value='';list([p],'Выбрано из атласа');location.hash='db'};$('cards').append(b)}}
 function route(){
-let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'').replace(/^salt\?.*$/,'salt')
+let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'').split('?')[0]
 const crystal=h==='cod'||h.startsWith('cod?')
-if(crystal)h='db'
+const cid=h.startsWith('db?')?Number(new URLSearchParams(h.split('?')[1]).get('cid')):0
+if(crystal||cid)h='db'
 else if(!['start','atlas','build','db','table','geometry'].includes(h)&&!Object.hasOwn(topics,k))h='start'
+$('work').classList.remove('waitingCID')
+$('compoundBack').hidden=true
 cod.enter(crystal)
 if(h==='start'){
 mode='start'
@@ -64,12 +67,32 @@ if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2',new URLSearchParams(
 else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html?v=c3dff2b08f13'}
 else if(catalog)cards()
 else if(mode==='table')inspect(chosen,true)
+else if(cid)openCID(cid)
 else if(!crystal)display(mode==='db'?selected:draft)
 document.title='Orbita · '+$(tab).textContent
 scrollTo(0,catalog&&restoreAtlas?sv:0);if(catalog)restoreAtlas=false
 let panel=lesson?$('lesson'):geometry?$('geometry'):catalog?$('gallery'):mode==='table'?$('table'):$('work')
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)panel.animate([{opacity:.38,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
 
+async function openCID(cid){
+ const token=++requestID
+ queryID++
+ $('work').classList.add('waitingCID')
+ chemistry.back($('compoundBack'),chemistry.lesson('cid',cid))
+ $('title').textContent='Загрузка CID '+cid+'…'
+ if(!saved.get(cid)?.dim)await extendLibrary()
+ if(token!==requestID||mode!=='db'||!location.hash.startsWith('#db?'))return
+ const p=saved.get(cid)
+ if(!p?.dim){
+  $('title').textContent='Запись CID '+cid+' недоступна в подборке.'
+  return
+ }
+ selected=p
+ $('query').value=''
+ list([p],'Запись PubChem')
+ display(p)
+ $('compoundBack').focus({preventScroll:true})
+}
 let expanding
 function extendLibrary(){
  if(expanding)return expanding
@@ -78,7 +101,7 @@ function extendLibrary(){
   for(const p of rows){pack.push(p);library.push(p);saved.set(p.CID,p)}
   $('loading').textContent=''
   if(mode==='atlas')cards()
-  if(mode==='db'&&!$('query').value&&$('list').children.length>1)all()
+  if(mode==='db'&&location.hash==='#db'&&!$('query').value&&$('list').children.length>1)all()
  }).catch(()=>{expanding=null;$('loading').textContent='Доступна стартовая подборка. Открой атлас снова для повтора.'})
  return expanding
 }

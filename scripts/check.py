@@ -65,18 +65,21 @@ if __name__ == '__main__':
                 require(1<=z<=118 and all(0<=n<1 for n in (x,y,w)),key)
             require(int(key) not in cells, key)
             cells[int(key)]=shard
+    registry = subprocess.check_output(['node','-e',
+        (DIST/'objects.js').read_text(encoding='utf-8')+';console.log(JSON.stringify(chemistry.rows))'])
+    linked = {row[0]:row for row in json.loads(registry)}
     entries=set()
     count = len(cells)
     for i in range(9):
         rows=json.loads((cod/f'index{i}.json').read_bytes())
         require(len(rows)==(60000 if i<8 else 53486),i)
         for cid,formula,name,sg,number,year,shard in rows:
-            if cid == 9008678:
-                require([formula,name,sg,number,year,shard]==['ClNa','Halite','F m -3 m',225,1963,14], 'NaCl practice row')
+            if cid in linked:
+                require([cid,formula,name,sg,number,year,shard]==linked.pop(cid), f'Linked COD {cid}')
             require(cid not in entries and 1000000<=cid<=9999999,cid)
             entries.add(cid)
             require(cells.pop(cid,0)==shard,cid)
-    require(9008678 in entries, 'Missing NaCl practice row')
+    require(not linked, 'Missing linked COD rows')
     require(not cells and count==11960,'COD cells')
     print('COD records',len(entries),'local cells',count)
     print('Offline checks OK')

@@ -58,3 +58,6 @@
 
 #saltCell,#saltBack{display:inline-block;margin:0 0 8px;line-height:1.4}
 @media(max-width:780px){#work.saltCell article{order:-1}}
+
+#work.waitingCID article>:not(#compoundBack):not(.row),#work.waitingCID article>.row:not(:has(#title)),#work.waitingCID #source,#work.waitingCID #edit{display:none}
+@media(max-width:780px){#work article:has(#compoundBack:not([hidden])){order:-1}}

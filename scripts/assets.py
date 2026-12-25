@@ -21,7 +21,7 @@ def update(check=False):
         if result != source:
             if check:
                 raise ValueError(f'Outdated browser asset URL in {name}. Run python scripts/assets.py')
-            file.write_text(result, encoding='utf-8')
+            file.write_text(result, encoding='utf-8', newline='\n')
 
 if __name__ == '__main__':
     update()

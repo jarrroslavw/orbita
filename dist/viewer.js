@@ -2,6 +2,8 @@ const canvas=document.querySelector('#viewport canvas'),ctx=canvas.getContext('2
 let angle=.32,tilt=-.23,zoom=1,spin=false,labels=false,picked=[],drag,positions=[],queued=false
 const palette=z=>({1:'#e1e8fe',6:'#778399',7:'#447aff',8:'#f84a40',16:'#ebbc3a',17:'#4ac46a'})[z]||'#'+(E(z)?.[4]||'88aacc')
 function display(p,keep=false){
+$('work').classList.remove('waitingCID')
+chemistry.back($('compoundBack'),mode==='db'&&!p.source&&chemistry.lesson('cid',p.CID))
 model=p;let edit=mode==='build',a=p.atoms
 if(!keep){hoverBond=null;picked=edit&&a.length?[0]:[];reset()}
 $('edit').hidden=$('download').hidden=$('pub').hidden=edit

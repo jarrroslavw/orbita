@@ -1,11 +1,10 @@
 const cod=(()=>{
  const names={'кварц':'Quartz','корунд':'Corundum','перовскит':'Perovskite','барит':'Barite','флюорит':'Fluorite','брусит':'Brucite','касситерит':'Cassiterite','куприт':'Cuprite','анатаз':'Anatase','гипс':'Gypsum','магнетит':'Magnetite','тенорит':'Tenorite','цинкит':'Zincite','гематит':'Hematite','сфалерит':'Sphalerite','вюрцит':'Wurtzite','доломит':'Dolomite','галенит':'Galena','графит':'Graphite','кальцит':'Calcite','арагонит':'Aragonite','пирит':'Pyrite','галит':'Halite','берилл':'Beryl','оливин':'Olivine','сильвин':'Sylvite','рутил':'Rutile','шпинель':'Spinel','малахит':'Malachite','алмаз':'Diamond','поваренная соль':'NaCl','хлорид натрия':'NaCl','диоксид титана':'TiO2','оксид кремния':'SiO2','карбонат кальция':'CaCO3'}
  const title=r=>{
+  if(chemistry.row(r[0]))return chemistry.title(r)
   const ru=Object.keys(names).find(k=>names[k].toLowerCase()===r[2].toLowerCase())
   return ru?ru[0].toUpperCase()+ru.slice(1):r[2]||r[1]||'COD '+r[0]
  }
- // Pinned local row from the COD index, checked by scripts/check.py.
- const halite=[9008678,'ClNa','Halite','F m -3 m',225,1963,14]
  const sys=['','Триклинная','Моноклинная','Ромбическая','Тетрагональная','Тригональная','Гексагональная','Кубическая']
  const status=s=>$('codStatus').textContent=s,fmt=n=>n.toLocaleString('ru-RU')
  let worker,query,sequence=0,active=0,current,raw,cache,slot,examples
@@ -33,16 +32,16 @@ const cod=(()=>{
   display(p)
   facts('facts',[['Формула COD',r[1]],['Группа',r[3]],['Номер группы',r[4]||'—'],['Год',r[5]],['a · b · c, Å',cell.slice(0,3).map(x=>+x.toFixed(5)).join(' · ')],['α · β · γ, °',cell.slice(3).map(x=>+x.toFixed(4)).join(' · ')],['Объём, Å³',g.volume.toFixed(2)],['Узлов в ячейке',sites.length]])
   $('codInfo').textContent=(r[6]?'Локальная модель':'Модель из CIF')+(doi?' · DOI '+doi:'')
-  if(r[0]===halite[0])$('codInfo').textContent='Галит · COD 9008678 · координаты из CIF с учётом симметрии. Условия измерения в подборке не указаны. Сравни шесть соседей Cl⁻ в решётке с его окружением в воде.'
+  const topic=chemistry.lesson('cod',r[0])
+  if(topic)$('codInfo').textContent='COD '+r[0]+' · координаты из CIF с учётом симметрии. Условия измерения в подборке не указаны. '+chemistry.lessons[topic].note+(doi?' · DOI '+doi:'')
   $('repeatCell').value=repeat
   $('cellTools').hidden=false
  }
  async function choose(r,manual=true){
   const token=++active
   current=r;raw=null
-  const salt=r[0]===halite[0]
-  $('saltBack').hidden=!salt
-  $('work').classList.toggle('saltCell',salt)
+  chemistry.back($('saltBack'),chemistry.lesson('cod',r[0]))
+  $('work').classList.toggle('saltCell',!!chemistry.row(r[0]))
   for(const b of $('codList').children)b.classList.toggle('on',+b.dataset.id===r[0])
   $('cellTools').hidden=true
   $('codInfo').textContent='Загрузка COD '+r[0]+'…'
@@ -194,25 +193,21 @@ const cod=(()=>{
   $('work').classList.toggle('noCell',on)
   if(!on){liveID++;$('work').classList.remove('saltCell');return}
   const state=new URLSearchParams(location.hash.split('?')[1]),q=state.get('q')
-  $('saltBack').href='#salt'
-  if(q===String(halite[0])){
+  const pinned=chemistry.row(q)
+  if(pinned){
    liveID++;query=null;remoteRows=null
    worker?.terminate();worker=null
    $('codForm').reset();$('codQ').value=q
    $('codMore').hidden=$('serverSearch').hidden=true
    $('liveNote').textContent=''
    $('liveCOD').href=endpoint+'result?id='+q
-   status('Галит · локальная ячейка COD')
-   if(state.has('t')){
-    const t=Math.max(0,Math.min(3000,Math.round(Number(state.get('t'))||0)))
-    $('saltBack').href='#salt?t='+t+'&ions='+Number(state.get('ions')==='1')
-   }
-   show([halite]);choose(halite,false)
+   status(chemistry.title(pinned)+' · локальная ячейка COD')
+   show([pinned]);choose(pinned,false)
    requestAnimationFrame(()=>{if(!$('codView').hidden)$('saltBack').focus({preventScroll:true})})
    return
   }
   if(q){$('codForm').reset();$('codQ').value=q;search();return}
-  if(current&&raw){$('work').classList.toggle('saltCell',current[0]===halite[0]);$('work').classList.remove('noCell');render();return}
+  if(current&&raw){chemistry.back($('saltBack'),chemistry.lesson('cod',current[0]));$('work').classList.toggle('saltCell',!!chemistry.row(current[0]));$('work').classList.remove('noCell');render();return}
   if(query)return search()
   const token=active
   try{
