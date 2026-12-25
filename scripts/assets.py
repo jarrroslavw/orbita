@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 DIST = Path(__file__).resolve().parents[1] / 'dist'
-PARENTS = ('practice.js', 'gpu.js', 'app.js', 'cod.js', 'compare.js', 'atlas.js', 'engine.html', 'index.html')
+PARENTS = ('practice.js', 'gpu.js', 'app.js', 'cod.js', 'compare.js', 'atlas.js', 'aq-worker.js', 'engine.html', 'index.html')
 REF = re.compile(r'''(?P<quote>['"])(?P<path>(?:\./)?[\w-]+\.(?:css|js|html))(?:\?v=[\da-f]+)?(?P=quote)''')
 
 def update(check=False):
