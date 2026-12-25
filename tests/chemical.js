@@ -69,3 +69,9 @@ for(const phase of ['calcite','aragonite']){
 const dissolved=mineral({ca:0,carbon:0,solid:1e-7,phase:'calcite'})
 near(dissolved.x,-1e-7,1e-12)
 assert.equal(dissolved.remaining,0)
+
+const lime=carbon=>mineral({ca:.002,carbon,phase:'calcite',model:'Дэвис'}).remaining
+assert.equal(lime(0),0)
+assert.ok(lime(.002)>lime(.008))
+near(solve({gas:.001}).ions.find(i=>i.name==='CO₂*').a,.001*run('K.gas'),1e-10)
+near(solve({ca:.002,ph:8}).charge,0)
