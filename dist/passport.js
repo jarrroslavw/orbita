@@ -23,4 +23,4 @@ pages.passport=['Паспорт',s=>tool('Вещество',field('f','Подб�
  (cells.length===2?'<a href="./#compare?a='+cells[0]+'&b='+cells[1]+'">Сравнить фазы</a>':'')+
  (topic?'<a href="./#'+topic+'">Практикум</a>':'')+'</div>'+moreInfo(f)
 },'Паспорт связывает конкретные записи. Условия и источники свойств указаны рядом с величинами.')]
-function moreInfo(f){return constantInfo(f)}
+function moreInfo(f){return constantInfo(f)+reactions(f)}

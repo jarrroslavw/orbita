@@ -173,6 +173,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.wait_for_selector('article:has-text("11O")')
     page.click('nav a[href="#units"]')
     page.wait_for_selector('article:has-text("298")')
+    page.click('nav a[href="#passport"]')
+    page.wait_for_selector('article:has-text("Карбонат кальция")')
+    page.click('nav a[href="#network"]')
+    page.wait_for_selector('article:has-text("CuSO")')
+    page.locator('article a[href^="#balance"]').first.click()
+    page.wait_for_selector('article:has-text("NaCl")')
     assert not errors, errors
     print('WebGL, journal, catalogue, navigation OK')
     browser.close()
