@@ -179,6 +179,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.wait_for_selector('article:has-text("CuSO")')
     page.locator('article a[href^="#balance"]').first.click()
     page.wait_for_selector('article:has-text("NaCl")')
+    page.click('nav a[href="#thermo"]')
+    page.wait_for_selector('article:has-text("44,004")')
     assert not errors, errors
     print('WebGL, journal, catalogue, navigation OK')
     browser.close()

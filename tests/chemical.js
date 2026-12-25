@@ -47,3 +47,8 @@ near(ref.aragonite,.38879142,.001)
 near(ref.strength,.0050207373,1e-7)
 near(ref.ions.find(i=>i.name==='CO₃²⁻').m,2.07313178e-5,3e-8)
 assert.throws(()=>solve({na:.03,cl:.03,model:'Дебай — Хюккель'}))
+
+run(read('thermo.js'))
+near(run("thermo('Испарение воды',298.15,1).H"),44.004)
+near(run("thermo('Образование воды',298.15,1).G"),-237.13,.05)
+assert.throws(()=>run("thermo('Испарение воды',300,0)"))
