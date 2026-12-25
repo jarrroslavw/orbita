@@ -6,7 +6,14 @@ const systems=[
  ['acetate',0,['CH₃COOH','CH₃COO⁻'],[K.acetate]],
  ['nitrogen',1,['NH₄⁺','NH₃'],[K.ammonium]]
 ]
-function gamma(z,I,model){return 1}
+const models=['Идеал','Дэвис','Дебай — Хюккель']
+function gamma(z,I,model){
+ if(model===models[0])return 1
+ const r=Math.sqrt(I)
+ if(model===models[1])return 10**(-.509*z*z*(r/(1+r)-.3*I))
+ if(model===models[2])return 10**(-.509*z*z*r)
+ throw Error('Неизвестная модель активностей.')
+}
 function assertRange(x,min,max){
  if(!Number.isFinite(x)||x<min||x>max)throw Error('Проверь ввод. Диапазон от '+min+' до '+max+'.')
  return x
@@ -53,6 +60,8 @@ function solve(input){
   }
   if(Math.abs(s.strength-I)<=1e-11*Math.max(I,1e-7)){
    if(Math.abs(s.charge)>1e-8*s.total||s.residual>1e-8)break
+   if(input.model===models[2]&&s.strength>.001)throw Error('Для предельного закона выбери I ≤ 0,001 моль/кг.')
+   if(input.model===models[1]&&s.strength>.1)throw Error('В лаборатории уравнение Дэвиса ограничено I ≤ 0,1 моль/кг.')
    return {...s,iteration}
   }
   I=(I+s.strength)/2
