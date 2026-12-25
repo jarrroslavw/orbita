@@ -7,7 +7,7 @@ models={}
 for i in range(0,len(ids),100):
  def read(kind):
   p=cache/f'{i}-{kind}'
-  return json.loads(p.read_bytes()) if p.is_file() else {}
+  return json.loads(p.read_bytes())
  for p in read('p').get('PropertyTable',{}).get('Properties',[]):
   props[p['CID']]=p
  for kind in ['3','2']:

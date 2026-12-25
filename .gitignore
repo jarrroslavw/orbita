@@ -1,0 +1,10 @@
+.cache/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.bundle
+*.tmp
+.vercel/
+node_modules/
+playwright-report/

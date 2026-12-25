@@ -1,0 +1,54 @@
+"""Check static app and compact PubChem data offline, without dumping compounds."""
+import json
+import math
+from pathlib import Path
+import subprocess
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / 'dist'
+
+
+def require(test, message):
+    if not test:
+        raise ValueError(message)
+
+
+def validate(folder=DIST):
+    seen = set()
+    total3 = 0
+    for filename in ('pack.json', 'extended.json'):
+        rows = json.loads((folder / filename).read_bytes())
+        require(rows, f'{filename} is empty')
+        for p in rows:
+            cid = p['CID']
+            require(type(cid) is int and cid > 0 and cid not in seen, f'Invalid or duplicate CID {cid}')
+            seen.add(cid)
+            atoms = p['atoms']
+            require(atoms and p['dim'] in (2, 3), f'Geometry {cid}')
+            require(p['MolecularFormula'] and 0 < float(p['MolecularWeight']) < math.inf, f'Metadata {cid}')
+            for atom in atoms:
+                require(len(atom) == 5 and all(map(math.isfinite, atom)), f'Coordinates {cid}')
+                require(1 <= atom[0] <= 118 and (p['dim'] == 3 or atom[3] == 0), f'Atom {cid}')
+            require(sum(a[4] for a in atoms) == p['Charge'], f'Charge {cid}')
+            for a,b,order in p['bonds']:
+                require(0 <= a < len(atoms) and 0 <= b < len(atoms) and a != b, f'Bond {cid}')
+            total3 += p['dim'] == 3
+        print(filename, len(rows))
+    print(f'PubChem {len(seen)} | 3D {total3} | 2D {len(seen)-total3}')
+    return seen
+
+
+if __name__ == '__main__':
+    validate()
+    for name in ('elements','ligands','crystals'):
+        rows = json.loads((DIST / (name+'.json')).read_bytes())
+        require(len(rows) == 118 if name=='elements' else bool(rows), name)
+        print(name, len(rows))
+    for html in DIST.glob('*.html'):
+        for link in re.findall(r'(?:src|href)="([^"#?]+)',html.read_text()):
+            if ':' not in link and link != './':
+                require((DIST/link).is_file(), f'{html.name} missing {link}')
+    for js in DIST.glob('*.js'):
+        subprocess.run(['node','--input-type=module','--check'],input=js.read_bytes(),check=True)
+    print('Offline checks OK')

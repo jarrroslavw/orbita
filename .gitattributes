@@ -1,0 +1,4 @@
+dist/*.json -diff linguist-generated=true
+dist/three.js -diff linguist-vendored=true
+dist/*.cif -diff
+dist/*.sdf -diff

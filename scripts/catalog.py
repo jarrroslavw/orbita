@@ -1,6 +1,6 @@
 """Run from dist. Fetch PubChem PUG REST records, preserving original CIDs."""
 import json,subprocess,time,concurrent.futures,pathlib,threading
-cache=pathlib.Path('/tmp/pub')
+cache=pathlib.Path('../responses')
 cache.mkdir(exist_ok=True)
 original=json.load(open('pack.json'))
 ids=list(dict.fromkeys([p['CID'] for p in original]+list(range(1,6601))))
@@ -21,6 +21,6 @@ def get(item):
      path.write_bytes(r.stdout);return
    except ValueError:pass
   time.sleep(2**trial)
- print('failed',i,kind,r.stderr,flush=True)
+ raise RuntimeError(f'PubChem batch {i} {kind} unavailable')
 if __name__=='__main__':
  with concurrent.futures.ThreadPoolExecutor(4) as pool:list(pool.map(get,[(i,k) for i in range(0,len(ids),100) for k in 'p32']))
