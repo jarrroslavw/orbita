@@ -27,7 +27,7 @@ selection();invalidate()}
 function selection(){
 let [i,j]=picked,[a,b]=picked.map(k=>model.atoms[k]),pair=a&&b,edit=mode==='build'
 let name=picked.map(k=>sym(model.atoms[k][0])+(k+1)).join(' · ')
-$('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3].map(d=>a[d]-b[d])).toFixed(3)+' Å':''):a?name+' · '+names[a[0]-1]+' · заряд '+a[4]:'Выбери два атома для измерения расстояния.'
+$('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3].map(d=>a[d]-b[d])).toFixed(3)+' Å':''):a?name+' · '+names[a[0]-1]+(model.cell?'':' · заряд '+a[4]):'Выбери два атома для измерения расстояния.'
 if(model.dim===2&&!picked.length)$('measure').textContent='Плоская схема · нажми на атом, чтобы узнать его заряд.'
 if(edit)syncEditor()
 invalidate()}
@@ -49,6 +49,15 @@ if(mode==="build"){if(anchor&&anchor.n===atoms.length){C=anchor.C;S=anchor.S*zoo
 positions=atoms.map(([n,X,Y,Z,q],i)=>{
 let x=X-C[0],y=Y-C[1],z=Z-C[2],v=z*ca-x*sa
 return {i,n,q,x:W/2+(x*ca+z*sa)*S,y:H/2-10-(y*ct-v*st)*S,z:v*ct+y*st,r:Math.max(3,S*(n===1?.23:n===6?.36:.39))}})
+if(model.frame){
+ const projectCell=([X,Y,Z])=>{
+  const x=X-C[0],y=Y-C[1],z=Z-C[2],v=z*ca-x*sa
+  return [W/2+(x*ca+z*sa)*S,H/2-10-(y*ct-v*st)*S]
+ }
+ ctx.save();ctx.strokeStyle='#87c9ff99';ctx.lineWidth=1.2
+ for(const [a,b] of model.frame){ctx.beginPath();ctx.moveTo(...projectCell(a));ctx.lineTo(...projectCell(b));ctx.stroke()}
+ ctx.restore()
+}
 viewScale=S;bars=[];let jobs=[],gpu=webgl&&model.dim===3
 for(let [i,j,b] of model.edges||model.bonds){
 if(b>3)continue

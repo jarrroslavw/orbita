@@ -32,3 +32,26 @@
  #lesson #task{margin:6px 0 10px}
  #filters{display:grid;grid-template-columns:1fr 1fr}
 }
+#tools #codPanel h1{font-size:clamp(32px,3vw,46px);margin:9px 0 18px}
+#work.noCell article>*:not(#codView){display:none!important}
+#codView{color:#aec2df;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#codLinks,#cellTools,#codQuick,.codToggle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#codLinks,#cellTools{gap:20px;margin:8px 0}
+#tools #codQuick button{font-size:13px;padding:6px 10px;color:#c6ddff}
+#codQuick{margin:10px 0;gap:6px}
+#codGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;color:#b1bfd2;font-size:13px}
+#tools #codGrid input,#tools #codGrid select{display:block;width:100%;margin:5px 0 0;font-size:14px;padding:10px;min-width:0}
+#codGrid label,#codQ,#work article{min-width:0}
+#tools .codToggle{font-size:14px;margin:12px 0}
+#tools .codToggle input{width:17px;height:17px;accent-color:#ff855d;flex:none;margin:0}
+#codStatus{color:#9ecdf7;font-size:14px;padding:8px 0}
+#codList{max-height:45dvh;overflow:auto;scrollbar-width:thin}
+#tools #codList button{width:100%;display:grid;gap:6px;text-align:left;white-space:normal;border-radius:0;border:0;border-bottom:1px solid #283040;background:none;padding:12px;overflow-wrap:anywhere}
+#tools #codList button.on,#tools #codList button:hover{background:#171f2d;box-shadow:inset 3px 0 #ff855d;color:#ffab85}
+#tools #codList small{font-size:11px;color:#a6bad4;letter-spacing:.04em}
+#tools #codMore{margin-top:10px}
+#tools #title{overflow-wrap:anywhere}
+@media(max-width:780px){#codList{max-height:225px}#codView{font-size:13px}#tools #codPanel h1{margin:6px 0 12px}}
+#tools #serverSearch{margin:0 0 5px;font-size:13px;padding:8px 12px;color:#b5d6ff}
+#tools #liveNote{color:#d4b285;font-size:13px;margin:0}
+#tools #repeatCell{flex:0 1 150px}

@@ -51,4 +51,27 @@ if __name__ == '__main__':
                 require((DIST/link).is_file(), f'{html.name} missing {link}')
     for js in DIST.glob('*.js'):
         subprocess.run(['node','--input-type=module','--check'],input=js.read_bytes(),check=True)
+    # The row number is used to verify a remote CIF against its COD identifier.
+    cod = DIST/'cod'
+    cells = {}
+    for path in sorted(cod.glob('cells*.json')):
+        shard = int(path.stem[5:])
+        for key, (params, sites, _) in json.loads(path.read_bytes()).items():
+            require(len(params)==6 and all(math.isfinite(n) and n>0 for n in params),key)
+            require(0<len(sites)<=160,key)
+            for z,x,y,w in sites:
+                require(1<=z<=118 and all(0<=n<1 for n in (x,y,w)),key)
+            require(int(key) not in cells, key)
+            cells[int(key)]=shard
+    entries=set()
+    count = len(cells)
+    for i in range(9):
+        rows=json.loads((cod/f'index{i}.json').read_bytes())
+        require(len(rows)==(60000 if i<8 else 53486),i)
+        for cid,formula,name,sg,number,year,shard in rows:
+            require(cid not in entries and 1000000<=cid<=9999999,cid)
+            entries.add(cid)
+            require(cells.pop(cid,0)==shard,cid)
+    require(not cells and count==11960,'COD cells')
+    print('COD records',len(entries),'local cells',count)
     print('Offline checks OK')

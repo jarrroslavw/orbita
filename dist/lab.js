@@ -87,6 +87,7 @@ async function search(e){
 e.preventDefault();let q=normal($('query').value);if(!q)return all()
 let ticket=++queryID;requestID++
 let type=$('type').value
+if(type==='cod'||/^cod\s*\d{7}$/i.test(q)){location.hash='cod?q='+encodeURIComponent(q);return}
 if(type!=='rcsb'){await extendLibrary();if(ticket!==queryID)return}
 if(type==='rcsb'){
 let id=q.toUpperCase()

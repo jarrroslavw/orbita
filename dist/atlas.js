@@ -5,11 +5,12 @@ let m=parseMol(s),counts={}
 for(let [n] of m.atoms)counts[sym(n)]=(counts[sym(n)]||0)+1
 return {...m,CID:'PDB '+id,source:'RCSB',Title:id+' · '+({ATP:'Аденозинтрифосфат',ADP:'Аденозиндифосфат',HEM:'Гем',GLC:'Глюкоза',FAD:'Флавинадениндинуклеотид',NAD:'Никотинамидадениндинуклеотид',GLY:'Глицин',TRP:'Триптофан',ALA:'Аланин',PHE:'Фенилаланин',CYS:'Цистеин'}[id]||'Лиганд PDB'),MolecularFormula:Object.keys(counts).sort().map(k=>k+(counts[k]===1?'':counts[k])).join(''),IUPACName:'Идеализированные координаты компонента из словаря RCSB PDB.',url:'https://www.rcsb.org/ligand/'+id}}
 async function prepareAtlas(){
+cod.init()
 let [crys,bag]=await Promise.all(['crystals.json','ligands.json'].map(x=>fetch(x).then(r=>r.json())))
 let lig=[];for(let [id,s] of Object.entries(bag)){try{lig.push(ligand(id,s))}catch{}}
 library=[pack[0],crys[0],lig[0],crys[6],...pack.slice(1,9),...crys.filter((x,i)=>i!==0&&i!==6),...lig.slice(1),...pack.slice(9)].filter(Boolean)
 for(let [k,v] of Object.entries({...topics,geometry:{name:'Геометрия молекул'}})){let a=el('a',v.name);a.href='#'+k;$('lessons').append(a)}
-options.forEach((name,i)=>{let b=el('button',name);b.onclick=()=>{facet=i;count=24;cards()};$('facets').append(b)})
+options.forEach((name,i)=>{let b=el('button',name);b.onclick=()=>{if(i===3){location.hash='cod'+($('needle').value?'?q='+encodeURIComponent($('needle').value):'');return}facet=i;count=24;cards()};$('facets').append(b)})
 $('needle').oninput=()=>{count=24;cards()};$('nextCards').onclick=()=>{count+=24;cards()}
 $('discover').onsubmit=e=>{e.preventDefault();let q=$('needle').value.trim();if(!q)return
 $('query').value=q;$('type').value=facet===4?'rcsb':'auto';location.hash='db';$('db').querySelector('form').requestSubmit()}
@@ -37,6 +38,9 @@ for(let p of arr.slice(0,count)){let b=el('button');b.append(thumb(p),el('span',
 sv=scrollY;restoreAtlas=true;queryID++;requestID++;selected=p;$('query').value='';list([p],'Выбрано из атласа');location.hash='db'};$('cards').append(b)}}
 function route(){
 let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'')
+const crystal=h==='cod'||h.startsWith('cod?')
+if(crystal)h='db'
+cod.enter(crystal)
 if(h==='start'){
 mode='start'
 $('lesson').hidden=$('tools').hidden=$('geometry').hidden=true
@@ -45,20 +49,21 @@ window.orbitaHome(true)
 return
 }
 window.orbitaHome(false)
-if(['db','atlas'].includes(h))extendLibrary()
+if(!crystal&&['db','atlas'].includes(h))extendLibrary()
 mode=['table','db','build','atlas','geometry'].includes(h)?h:'lesson'
 let lesson=mode==='lesson',catalog=mode==='atlas',geometry=mode==='geometry'
 $('lesson').hidden=!lesson;$('tools').hidden=lesson||geometry;$('geometry').hidden=!geometry
 $('work').hidden=!['db','build'].includes(mode);$('work').classList.toggle('editing',mode==='build')
 for(let id of ['db','build','table'])$(id).hidden=mode!==id
 $('gallery').hidden=!catalog
-let tab=lesson?'learn':({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
+if(crystal){$('db').hidden=true;requestID++;queryID++}
+let tab=crystal?'crystalTab':lesson?'learn':({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
 for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab)
 if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2')
 else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html'}
 else if(catalog)cards()
 else if(mode==='table')inspect(chosen,true)
-else display(mode==='db'?selected:draft)
+else if(!crystal)display(mode==='db'?selected:draft)
 document.title='Orbita · '+$(tab).textContent
 scrollTo(0,catalog&&restoreAtlas?sv:0);if(catalog)restoreAtlas=false
 let panel=lesson?$('lesson'):geometry?$('geometry'):catalog?$('gallery'):mode==='table'?$('table'):$('work')
