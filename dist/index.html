@@ -1,0 +1,92 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Orbita · Геометрия молекул</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090b10;color:white;font:16px Arial,sans-serif;--o:#ff7854}main{height:100dvh;min-height:630px;position:relative;background:radial-gradient(ellipse 43% 54% at 68% 45%,#242c3b,#111620 60%,transparent)}canvas{position:absolute;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+header,footer,nav,button,strong,aside{display:flex;align-items:center}header,footer{position:absolute;left:5%;right:5%;justify-content:space-between}header{height:94px;border-bottom:1px solid #ffffff19}strong{font-size:28px;letter-spacing:-1px;gap:10px}svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}strong svg,small{color:var(--o)}nav{padding:4px;border:1px solid #ffffff17;border-radius:40px;background:#ffffff07}button{font:inherit;background:none;color:#b8bfce;cursor:pointer;justify-content:center;border:none;border-radius:40px;padding:10px 24px}button:hover{color:white;background:#ffffff14}nav .on{color:#171920;background:#fafafa}span,small{font:13px monospace;letter-spacing:1.5px;text-transform:uppercase}span{color:#a9b2c2}
+section{position:absolute;left:6%;width:31%;top:46%;transform:translateY(-50%);max-width:420px}h1{font-size:clamp(60px,6.8vw,120px);margin:18px 0 6px;letter-spacing:-.065em;font-weight:500;line-height:1}article{font-size:34px;color:#b2bbcc}h2{font-size:23px;letter-spacing:-.6px;margin:34px 0 12px;font-weight:500}p{line-height:1.55;color:#b5bdca;margin:0;font-size:clamp(16px,1.27vw,20px)}
+aside{position:absolute;bottom:154px;right:5%;gap:10px}aside button,#play{width:44px;height:44px;padding:0;border:1px solid #ffffff30;background:#141821}aside button:hover,aside .on{color:var(--o);border-color:currentColor}label{position:absolute;bottom:168px;left:68%;transform:translateX(-50%);color:#a8b3c5;font-size:14px;white-space:nowrap;display:flex;align-items:center;gap:10px;pointer-events:none}
+footer{height:128px;bottom:0;border-top:1px solid #ffffff19;gap:5%}#play{background:var(--o);color:#151518;border:0;width:50px;height:50px;flex-shrink:0}.track{flex:1;height:58px;position:relative}input{position:absolute;width:100%;appearance:none;background:transparent;margin:0;cursor:pointer;height:24px;z-index:2}input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;background:var(--o);border-radius:50%;box-shadow:0 0 0 6px #ff785433}.rail{position:absolute;left:7px;right:7px;top:11px;height:2px;background:linear-gradient(to right,var(--o) var(--f),#404550 var(--f))}.rail button{position:absolute;top:16px;transform:translateX(-50%);padding:6px 0;font-size:15px}.rail button:first-child{transform:none}.rail button:last-child{transform:translateX(-100%)}.rail .on{color:var(--o)}i{position:absolute;top:-19px;background:#969ead;border-radius:100%;width:8px;height:8px}button:first-child i{left:-4px}button:last-child i{right:-4px}
+@media(max-width:880px){span,label{display:none}section{width:35%}}
+@media(max-width:680px){main{min-height:700px;background:radial-gradient(ellipse 70% 36% at 50% 33%,#222939,transparent)}header{height:70px}strong{font-size:21px;gap:4px}strong svg{width:30px}nav button{padding:8px 11px;font-size:14px}section{top:auto;bottom:100px;height:200px;width:88%;transform:none;max-width:none}h1{font-size:42px;display:inline-block;margin:12px 10px 0 0}article{display:inline;font-size:23px}h2{margin:14px 0 6px;font-size:19px}p{font-size:16px;line-height:1.35}aside{bottom:254px;gap:5px}aside button,#play{width:36px;height:36px}footer{height:90px;gap:12px}.rail button{font-size:12px}.track{height:48px}}
+</style><main><canvas aria-label="Вращайте молекулу перетаскиванием"></canvas>
+<header><strong><svg width="40" height="40" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Orbita</strong><nav><button>H₂O</button><button>NH₃</button><button>CH₄</button></nav><span>Геометрия молекул</span></header>
+<section><small></small><h1></h1><article></article><h2></h2><p></p></section>
+<label><svg width="16" height="22" viewBox="0 0 18 24"><rect x="2" y="1" width="14" height="22" rx="7"/><path d="M9 6v4"/></svg>Прокручивай для разбора</label>
+<aside><button title="Автовращение" aria-label="Автовращение"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 17c-9-1-9-9 4-9s13 8 1 9m3-3-3 3 3 3M12 3v9"/></svg></button><button title="Исходный ракурс" aria-label="Исходный ракурс"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button></aside>
+<footer><button id="play"></button><div class="track"><input aria-label="Этап разбора" type="range" min="0" max="300" value="0"><div class="rail"></div></div><span></span></footer></main><script>
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),slider=$('input'),play=$('#play'),[spin,reset]=document.querySelectorAll('aside button'),nav=[...document.querySelectorAll('nav button')]
+const data=[
+['Вода','Угловая форма','Кислород связан с двумя атомами водорода. Почему все три атома не лежат на одной прямой?',104.5,'Две неподелённые пары кислорода занимают больше места вблизи ядра, чем связывающие пары. Угол H–O–H сужается до 104,5°.','У кислорода две связи и две неподелённые пары. Голубые области условно показывают расположение этих пар.','Диполи связей O–H складываются. Отрицательный полюс молекулы находится со стороны кислорода.'],
+['Аммиак','Тригональная пирамида','Три атома водорода образуют основание пирамиды. Атом азота находится над этой плоскостью.',106.7,'Угол H–N–H составляет около 106,7°. Одна неподелённая пара сжимает угол по сравнению с тетраэдрическим.','У азота три связи и одна неподелённая пара. Голубая область условно показывает её положение.','Из-за пирамидальной формы диполи связей не компенсируются. Отрицательный полюс находится со стороны азота.'],
+['Метан','Тетраэдр','Четыре атома водорода находятся в вершинах правильного тетраэдра. Атом углерода расположен в его центре.',109.47,'Все углы H–C–H одинаковы и равны примерно 109,47°. При таком расположении четыре направления равноценны.','Все четыре электронные области углерода заняты связями C–H. Неподелённых пар у центрального атома нет.','Связи C–H слабо полярны. Благодаря симметрии тетраэдра их диполи полностью компенсируются.']]
+let m=0,t=0,target=0,a,b,auto=false,running=false,drag,last='',W,H
+const steps=['Модель','Угол','Пары','Диполь'].map((s,i)=>{let el=document.createElement('button');el.innerHTML='<i></i>'+s;el.style.left=i*100/3+'%';$('.rail').append(el);el.onclick=()=>go(i*100);return el})
+function run(v){running=v;play.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" style="fill:currentColor"><path d="'+(v?'M7 5h3v14H7zM14 5h3v14h-3z':'M8 5l11 7-11 7z')+'"/></svg>';play.setAttribute('aria-label',v?'Пауза':'Воспроизвести')}
+function go(x){run(false);target=Math.max(0,Math.min(300,x))}
+play.onclick=()=>{if(t>299)t=target=0;run(!running)}
+reset.onclick=()=>{a=[-.33,.83,.32][m];b=[-.26,.26,-.24][m];auto=false;spin.classList.remove('on')}
+spin.onclick=()=>{auto=!auto;spin.classList.toggle('on',auto)}
+nav.forEach((el,i)=>el.onclick=()=>{m=i;nav.forEach(e=>e.classList.toggle('on',e===el));reset.click();go(0);t=0})
+nav[0].click()
+slider.oninput=()=>{go(+slider.value);t=target}
+window.addEventListener('wheel',e=>{if(e.ctrlKey||innerHeight<$('main').clientHeight)return;e.preventDefault();go(target+Math.sign(e.deltaY)*Math.min(30,Math.abs(e.deltaY)*(e.deltaMode?8:.26)))},{passive:false})
+onkeydown=e=>{if(e.target!==slider&&e.key.startsWith('Arrow'))go((Math.round(target/100)+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1))*100)}
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);if(auto)spin.click()}
+c.onpointermove=e=>{if(drag){if(t===100)go(0);a+=(e.clientX-drag[0])*.009;b-=(e.clientY-drag[1])*.009;drag=[e.clientX,e.clientY]}}
+c.onlostpointercapture=()=>drag=null
+onresize=()=>{W=c.clientWidth;H=c.clientHeight;let d=Math.min(devicePixelRatio,2);c.width=W*d;c.height=H*d;g.scale(d,d);last=''};onresize()
+const {sin,cos,sqrt,PI,abs,max,min,exp}=Math
+function texture(rgb){
+let s=document.createElement('canvas'),N=s.width=s.height=512,ctx=s.getContext('2d'),img=ctx.createImageData(N,N)
+for(let i=0;i<N*N;i++){
+let x=(i%N+.5)/256-1,y=(Math.floor(i/N)+.5)/256-1,z=1-x*x-y*y;if(z<0)continue;z=sqrt(z)
+let L=max(0,-.46*x-.74*y+.49*z),rim=(1-z)**3,
+light=.16+.9*L+.26*max(0,y)**4,
+shine=exp(-((x+.34)**2*34+(y+.49)**2*90))*128+exp(-((x+.34)**2*100+(y+.49)**2*410))*110+exp(-((z-.32)**2*170+(x-.72)**2*8))*max(0,-y)*205+rim*145,
+cool=max(0,x)*max(0,y)*100+rim*40
+for(let k=0;k<3;k++)img.data[i*4+k]=rgb[k]*light+shine+cool*k*.56
+img.data[i*4+3]=255}
+ctx.putImageData(img,0,0);return s}
+const tex=[[255,46,36],[48,109,255],[63,72,90],[245,249,255]].map(texture)
+function line(x,y,X,Y,col,w=1){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+function dot(x,y,r,col){g.beginPath();g.arc(x,y,r,0,2*PI);g.fillStyle=col;g.fill()}
+function label(s,x,y,size=16){g.font='500 '+size+'px Arial';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#000';g.shadowBlur=6;g.fillStyle='white';g.fillText(s,x,y);g.shadowBlur=0}
+let time=0
+function frame(now){
+requestAnimationFrame(frame);let dt=min(50,now-time);time=now
+if(auto)a+=dt*.00042
+if(running){t=target=min(300,t+dt*.017);if(t===300)run(false)}
+t+=.13*(target-t);if(abs(t-target)<.05)t=target
+let key=[m,t,a,b].join();if(last===key)return;last=key
+let d=data[m],j=Math.round(t/100),angle=d[3]*PI/360,u=max(0,1-abs(t-100)/100),v=max(0,1-abs(t-200)/100),w=max(0,(t-200)/100)
+slider.value=t;$('.rail').style.setProperty('--f',t/3+'%')
+steps.forEach((e,i)=>e.classList.toggle('on',i===j))
+$('footer span').textContent='0'+(j+1)+' / 04'
+$('small').textContent=['AX₂E₂','AX₃E','AX₄'][m]+'  ·  VSEPR'
+$('h1').textContent=d[0];$('article').textContent=nav[m].textContent
+$('h2').textContent=[d[1],'Угол между связями','Электронные пары',m===2?'Неполярная молекула':'Полярная молекула'][j];$('p').textContent=d[j?j+3:2]
+let mobile=W<=680,X=W*(mobile?.5:.68),Y=mobile?(H-230)/2:H*.46,S=mobile?min(W*.325,(H-380)*.34):min(W*.189,(H-300)*.325)
+g.clearRect(0,0,W,H);g.save();g.translate(X,Y)
+for(let i=0;i<430;i++){let x=sin(i*71)*W,y=sin(i*31)*H;dot(x,y,i%3*.42,'#b8d6ff36')}
+for(let i=0;i<2;i++){g.beginPath();g.arc(0,0,S*(1.43+i*.045),0,2*PI);g.strokeStyle='#c6d9ff1c';g.lineWidth=1;g.setLineDash(i?[1,7]:[]);g.stroke()}g.setLineDash([])
+for(let i=0;i<4;i++){let x=1.43*S*cos(i*PI/2),y=1.43*S*sin(i*PI/2);line(x-4,y,x+4,y,'#8994a7');line(x,y-4,x,y+4,'#8994a7')}
+let h=cos(angle),k=sin(angle),r=m===1?cos(2*angle)/h:-1/sqrt(3)
+let vec=[[-k,h,0],[k,h,0],[0,r,sqrt(1-r*r)],[0,r,-sqrt(1-r*r)]]
+if(m===1)vec[3]=[0,-2*h-r,-sqrt(1-r*r)]
+let A=a*(1-u),B=b*(1-u),D=S*(1+.13*u),offset=(m===0?.24:m===1?.06:0)*(1-v)
+function proj([x,y,z]){y-=offset;let q=z*cos(A)-x*sin(A);return [(x*cos(A)+z*sin(A))*D,(y*cos(B)-q*sin(B))*D,(q*cos(B)+y*sin(B))*D]}
+let [ox,oy,oz]=proj([0,0,0])
+let objs=vec.map((p,i)=>[...proj(p),i]);objs.push([ox,oy,oz,-1])
+function bond(x,y){g.save();g.translate(ox,oy);g.rotate(Math.atan2(y-oy,x-ox));let R=S*.091,l=Math.hypot(x-ox,y-oy),gr=g.createLinearGradient(0,-R,0,R);['#536079','#f4faff','#9aaabd','#485263','#242c39','#768194'].forEach((cl,i)=>gr.addColorStop(i/5,cl));g.fillStyle=gr;g.fillRect(0,-R,l,2*R);g.restore()}
+for(let [x,y,z,i] of objs)if(i>=0&&i<m+2)bond(x,y)
+for(let [x,y,z,i] of objs.sort((a,b)=>a[2]-b[2])){
+let center=i<0,pair=i>=m+2,R=S*(center?.524:.337)*(1+z/S*.105)*(1-.14*u-.1*v)
+if(pair){if(!v)continue;g.save();g.globalAlpha=v;g.translate(ox,oy);g.rotate(Math.atan2(y-oy,x-ox));let l=Math.hypot(x-ox,y-oy);g.scale(max(.16*S,l*.49),.22*S);let grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,'#8aeaff30');grad.addColorStop(.88,'#89dfff66');grad.addColorStop(1,'#a9eeffcc');dot(1.48,0,1,'#0000');g.translate(1.48,0);let cloud=g.createRadialGradient(0,0,0,0,0,1);cloud.addColorStop(0,'#68d0ff45');cloud.addColorStop(.9,'#68d0ff70');cloud.addColorStop(1,'#a3eaffdc');dot(0,0,1,cloud);g.restore();g.globalAlpha=v;for(let f of [-1,1])dot(ox+.74*(x-ox)+f*.036*S,oy+.74*(y-oy),S*.023,'white');g.globalAlpha=1;continue}
+g.drawImage(tex[center?m:3],x-R,y-R,2*R,2*R)
+
+if(w){g.globalAlpha=w;label(center?'δ−':'δ+',x,y,20);g.globalAlpha=1}
+}
+if(u){g.globalAlpha=u;g.beginPath();g.arc(ox,oy,D*.65,PI/2-angle,PI/2+angle);g.lineWidth=2;g.strokeStyle='#ff9672';g.stroke();label(String(d[3]).replace('.',',')+'°',ox,oy+D*.81,mobile?16:22);g.globalAlpha=1}
+if(w){g.globalAlpha=w;label(['μ ≈ 1,85 D','μ ≈ 1,47 D','μ = 0'][m],0,-S*1.29);g.globalAlpha=1}
+g.restore()}
+requestAnimationFrame(frame)
+</script></html>
