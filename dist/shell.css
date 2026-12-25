@@ -55,3 +55,6 @@
 #tools #serverSearch{margin:0 0 5px;font-size:13px;padding:8px 12px;color:#b5d6ff}
 #tools #liveNote{color:#d4b285;font-size:13px;margin:0}
 #tools #repeatCell{flex:0 1 150px}
+
+#saltCell,#saltBack{display:inline-block;margin:0 0 8px;line-height:1.4}
+@media(max-width:780px){#work.saltCell article{order:-1}}

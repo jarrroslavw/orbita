@@ -37,7 +37,7 @@ $('cards').replaceChildren();$('nextCards').hidden=count>=arr.length
 for(let p of arr.slice(0,count)){let b=el('button');b.append(thumb(p),el('span',label(p)),el('em',sub(p.MolecularFormula)+' · '+p.dim+'D · '+(p.source||'PubChem')));b.onclick=()=>{
 sv=scrollY;restoreAtlas=true;queryID++;requestID++;selected=p;$('query').value='';list([p],'Выбрано из атласа');location.hash='db'};$('cards').append(b)}}
 function route(){
-let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'')
+let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'').replace(/^salt\?.*$/,'salt')
 const crystal=h==='cod'||h.startsWith('cod?')
 if(crystal)h='db'
 else if(!['start','atlas','build','db','table','geometry'].includes(h)&&!Object.hasOwn(topics,k))h='start'
@@ -60,7 +60,7 @@ $('gallery').hidden=!catalog
 if(crystal){$('db').hidden=true;requestID++;queryID++}
 let tab=crystal?'crystalTab':lesson?'learn':({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
 for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab)
-if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2')
+if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2',new URLSearchParams(h.split('?')[1]))
 else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html?v=c3dff2b08f13'}
 else if(catalog)cards()
 else if(mode==='table')inspect(chosen,true)

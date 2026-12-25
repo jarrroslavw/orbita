@@ -71,9 +71,12 @@ if __name__ == '__main__':
         rows=json.loads((cod/f'index{i}.json').read_bytes())
         require(len(rows)==(60000 if i<8 else 53486),i)
         for cid,formula,name,sg,number,year,shard in rows:
+            if cid == 9008678:
+                require([formula,name,sg,number,year,shard]==['ClNa','Halite','F m -3 m',225,1963,14], 'NaCl practice row')
             require(cid not in entries and 1000000<=cid<=9999999,cid)
             entries.add(cid)
             require(cells.pop(cid,0)==shard,cid)
+    require(9008678 in entries, 'Missing NaCl practice row')
     require(not cells and count==11960,'COD cells')
     print('COD records',len(entries),'local cells',count)
     print('Offline checks OK')
