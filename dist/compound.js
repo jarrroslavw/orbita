@@ -1,5 +1,5 @@
 const base='https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/'
-const fields='Title,MolecularFormula,MolecularWeight,IUPACName,Charge,ConnectivitySMILES'
+const fields='Title,MolecularFormula,MolecularWeight,IUPACName,Charge,ConnectivitySMILES,ExactMass,TPSA,XLogP,HBondDonorCount,HBondAcceptorCount,InChIKey,RotatableBondCount'
 function compact(c){
  const xyz=c.coords?.[0],v=xyz?.conformers?.[0],at=c.atoms,b=c.bonds
  if(!v||!at||!v.x||!v.y)return

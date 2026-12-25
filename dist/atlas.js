@@ -28,14 +28,15 @@ for(let [i,j,b] of p.edges||p.bonds){if(b>3)continue;g.beginPath();g.moveTo(a[i]
 for(let [n,x,y] of a.sort((a,b)=>a[3]-b[3])){let r=Math.max(3,S*(n===1?.22:.4)),grad=g.createRadialGradient(x-r*.34,y-r*.42,0,x,y,r);grad.addColorStop(0,'#fff');grad.addColorStop(.27,palette(n));grad.addColorStop(1,'#192230');g.fillStyle=grad;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 return canvas}
 function cards(){
-let q=normal($('needle').value).toLowerCase(),arr=library.filter(p=>(!facet||[true,p.dim===3,p.dim===2,p.source==='COD',p.source==='RCSB',!p.source][facet])&&[p.Title,p.MolecularFormula,p.CID,ru[p.CID]].join(' ').toLowerCase().includes(q))
+let include=matchesFilters(),q=normal($('needle').value).toLowerCase(),arr=library.filter(p=>include(p)&&(!facet||[true,p.dim===3,p.dim===2,p.source==='COD',p.source==='RCSB',!p.source][facet])&&[p.Title,p.IUPACName,p.InChIKey,p.MolecularFormula,p.CID,ru[p.CID]].join(' ').toLowerCase().includes(q))
+if(/^\d+$/.test(q))arr=arr.filter(p=>String(p.CID)===q)
 Array.from($('facets').children).forEach((b,i)=>b.classList.toggle('on',i===facet))
 $('hits').textContent=arr.length?'Структур в подборке · '+arr.length:'В подборке нет совпадений. Нажми «Искать» для поиска в базе.'
 $('cards').replaceChildren();$('nextCards').hidden=count>=arr.length
 for(let p of arr.slice(0,count)){let b=el('button');b.append(thumb(p),el('span',label(p)),el('em',sub(p.MolecularFormula)+' · '+p.dim+'D · '+(p.source||'PubChem')));b.onclick=()=>{
 sv=scrollY;restoreAtlas=true;queryID++;requestID++;selected=p;$('query').value='';list([p],'Выбрано из атласа');location.hash='db'};$('cards').append(b)}}
 function route(){
-let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,''),experiment=h.startsWith('lab/')
+let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'')
 if(h==='start'){
 mode='start'
 $('lesson').hidden=$('tools').hidden=$('geometry').hidden=true
@@ -44,15 +45,16 @@ window.orbitaHome(true)
 return
 }
 window.orbitaHome(false)
+if(['db','atlas'].includes(h))extendLibrary()
 mode=['table','db','build','atlas','geometry'].includes(h)?h:'lesson'
 let lesson=mode==='lesson',catalog=mode==='atlas',geometry=mode==='geometry'
 $('lesson').hidden=!lesson;$('tools').hidden=lesson||geometry;$('geometry').hidden=!geometry
 $('work').hidden=!['db','build'].includes(mode);$('work').classList.toggle('editing',mode==='build')
 for(let id of ['db','build','table'])$(id).hidden=mode!==id
 $('gallery').hidden=!catalog
-let tab=lesson?(experiment?'lab':'learn'):({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
+let tab=lesson?'learn':({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
 for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab)
-if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2',experiment)
+if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2')
 else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html'}
 else if(catalog)cards()
 else if(mode==='table')inspect(chosen,true)
@@ -61,3 +63,33 @@ document.title='Orbita · '+$(tab).textContent
 scrollTo(0,catalog&&restoreAtlas?sv:0);if(catalog)restoreAtlas=false
 let panel=lesson?$('lesson'):geometry?$('geometry'):catalog?$('gallery'):mode==='table'?$('table'):$('work')
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)panel.animate([{opacity:.38,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
+
+let expanding
+function extendLibrary(){
+ if(expanding)return expanding
+ $('loading').textContent='Загружаем расширенный каталог…'
+ expanding=fetch('extended.json').then(r=>r.json()).then(rows=>{
+  for(const p of rows){pack.push(p);library.push(p);saved.set(p.CID,p)}
+  $('loading').textContent=''
+  if(mode==='atlas')cards()
+  if(mode==='db'&&!$('query').value&&$('list').children.length>1)all()
+ }).catch(()=>{expanding=null;$('loading').textContent='Доступна стартовая подборка. Открой атлас снова для повтора.'})
+ return expanding
+}
+const filterIds=['composition','minMass','maxMass','net']
+for(const id of filterIds)$(id).oninput=()=>{count=24;cards()}
+$('clearFilters').onclick=()=>{
+ for(const id of [...filterIds,'needle'])$(id).value=''
+ facet=0;count=24;cards()
+}
+function matchesFilters(){
+ const keys=$('composition').value.trim().split(/[,\s]+/).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1).toLowerCase())
+ const lo=$('minMass').value,hi=$('maxMass').value,net=$('net').value
+ return p=>{
+  if((lo||hi)&&(!p.MolecularWeight||+p.MolecularWeight<+lo||hi&&+p.MolecularWeight>+hi))return false
+  if(net&&(p.cell||Math.sign(p.Charge??p.atoms.reduce((s,a)=>s+(a[4]||0),0))!==+net))return false
+  if(!keys.length)return true
+  const symbols=p.MolecularFormula?.match(/[A-Z][a-z]?/g)||[]
+  return keys.every(x=>symbols.includes(x))
+ }
+}

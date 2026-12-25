@@ -13,6 +13,15 @@ for(let z of new Set(a.map(v=>v[0]))){let d=el('span'),i=el('i');i.style.backgro
 let mass=a.reduce((s,[z])=>s+parseFloat(E(z)?.[3]||0),0)
 facts('facts',[['Формула',edit?formula():sub(p.MolecularFormula)],['Масса, г/моль',edit?mass.toFixed(3):p.MolecularWeight||(p.cell?'—':mass.toFixed(2))],['Заряд',p.cell?'—':String(a.reduce((n,x)=>n+x[4],0))],['Атомов',String(a.length)]])
 $('details').textContent=edit?'Редактируется копия структуры.':(p.dim===2?'Только 2D. Координаты схемы не задают пространственную геометрию. ':'')+(p.IUPACName||p.Title||'')+(p.bonds.some(b=>b[2]>3)?' · Специальные связи опущены.':'')
+$('properties')?.remove()
+if(!edit&&!p.source){
+ const props=el('details');props.id='properties'
+ props.append(el('summary','Свойства и идентификаторы PubChem'))
+ for(const [name,key] of [['Точная масса, Да','ExactMass'],['Полярная поверхность, Å²','TPSA'],['XLogP','XLogP'],['Доноры H-связи','HBondDonorCount'],['Акцепторы H-связи','HBondAcceptorCount'],['Вращаемые связи','RotatableBondCount'],['InChIKey','InChIKey'],['SMILES без стереохимии','ConnectivitySMILES']]){
+  const row=el('div');row.append(el('em',name),el('span',p[key]??'—'));props.append(row)
+ }
+ $('details').after(props)
+}
 if(!edit){$('pub').href=p.url||'https://pubchem.ncbi.nlm.nih.gov/compound/'+p.CID;$('pub').textContent='Запись '+(p.source||'PubChem');$('edit').hidden=$('download').hidden=!!p.cell}
 selection();invalidate()}
 function selection(){

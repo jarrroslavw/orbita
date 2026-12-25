@@ -7,3 +7,28 @@
 
 #lesson.experiment{grid-template-rows:1fr}#lesson.experiment footer{display:none}#lesson.experiment section{border-left:2px solid #ff855d77;padding:10px 0 10px 20px;margin:20px 0}#lesson.experiment #controls{padding:12px 14px 8px;border-radius:14px;background:#161f2d;border:1px solid #ffffff1a}#lesson.experiment #controls label{margin:0 0 9px}#bookTitle{display:block;margin-top:12px}#readings p{font-variant-numeric:tabular-nums}#lesson.experiment .labSteps{margin-bottom:6px}#lesson.experiment #controls .labSteps button{font-size:14px;padding:6px 9px}#tools #build #notice{min-height:22px}#tools #gallery canvas{display:block}#tools #cards button{min-width:0}#tools #cards button em{overflow:hidden;text-overflow:ellipsis}#tools .editing #viewport{user-select:none}
 @media(max-width:760px){#lesson.experiment section{padding-left:10px;border:0;margin:6px 0}#lesson.experiment #bench button{font-size:13px;padding:10px}#lesson.experiment #plot{margin-bottom:12px}}
+#practiceGL{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lesson #task{font-size:14px;line-height:1.45;color:#a8cafa;margin:10px 0 15px}
+#lesson #desc{min-height:0;margin-bottom:8px}
+#lesson.practice h1{font-size:clamp(30px,3vw,54px)!important;margin:0 0 12px}
+#lesson #bench{margin:8px 0}
+#lesson #controls label{margin:8px 0}
+#lesson.practice section{padding-block:14px}
+#lesson.practice figure{position:sticky;top:0;max-height:calc(100dvh - 90px)}
+#lesson.practice footer{position:sticky;bottom:0;background:#090e18f7;z-index:3;height:90px}
+#filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:16px 0}
+#filters label{flex:1;min-width:135px;color:#a7bad4;font-size:13px}
+#filters input,#filters select{display:block;width:100%;margin-top:7px;box-sizing:border-box}
+#filters button{min-height:44px}
+#tools #details,#tools #task{overflow-wrap:anywhere}
+#properties{margin:12px 0;overflow-wrap:anywhere}
+#properties summary{color:#ff9979;cursor:pointer}
+#properties div{display:grid;grid-template-columns:42% 1fr;border-top:1px solid #ffffff20;padding:9px 0;font-size:14px}
+#properties em{color:#b4c3d6}
+@media(max-width:760px){
+ #lesson.practice figure{position:relative}
+ #lesson.practice section{padding-top:0}
+ #lesson.practice footer{height:78px}
+ #lesson #task{margin:6px 0 10px}
+ #filters{display:grid;grid-template-columns:1fr 1fr}
+}

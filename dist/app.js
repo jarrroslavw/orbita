@@ -33,9 +33,12 @@ let grad=g.createRadialGradient(x-r*.33,y-r*.46,0,x,y,r)
 circle(x,y,r,grad);if(s)txt(s,x,y,max(12,min(r*.72,23)))}
 const cyan=['#a8edff','#378ce9','#0c244e'],red=['#ffab89','#e94930','#530e21'],light=['#ffffff','#e1eaff','#606a82'],green=['#a4ffbf','#30ac73','#15472f'],purple=['#d2b1ff','#8c65e5','#321465'],gold=['#fff3b0','#ed8e35','#753010']
 const plus=(v,u)=>v.map((x,i)=>x+u[i]),scale=(v,k)=>v.map(x=>x*k)
-function ball(v,r,col,s){let p=project(...v);objects.push([p[2],()=>sphere(p,r,col,s)])}
-function link(p,q,col='#a7c2e1',w=.037){path([project(...p),project(...q)],col,unit*w)}
+function ball(v,r,col,s){let p=project(...v)
+if(gl){gl.ball(v,r,col[1]);if(s)objects.push([p[2],()=>txt(s,p[0],p[1],max(11,min(unit*r*.72,19)))]);return}
+objects.push([p[2],()=>sphere(p,r,col,s)])}
+function link(p,q,col='#a7c2e1',w=.037){if(gl)return gl.line(p,q,col.slice(0,7),w*.68,col.length>7?.48:1);path([project(...p),project(...q)],col,unit*w)}
 function cloud(n,x0,sc,phase=0){
+if(gl)return gl.cloud(n,x0,sc,phase)
 let points=clouds[n],f=width<540?1.1:1.38,R=distance()/52.9177,sgn=x0<0?1:-1
 let a=ca*sc*unit,b=sa*sc*unit,c=cb*sc*unit,d=sb*sc*unit,X=cx+x0*ca*unit,Y=cy+x0*sa*sb*unit
 g.globalCompositeOperation='lighter'
@@ -56,9 +59,10 @@ let sz=f*(.35+k*k);g.fillRect(px,py,sz,sz)
 g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 function hydrogen(){
 let R=distance(),sc=.94,D=R/52.9177*sc/2,P=project(-D,0),Q=project(D,0),phase=params.anti?-1:1
-for(let [x,y] of [P,Q]){halo(x,y,unit*2.04,'#206eff',.65);circle(x,y,unit*.94,null,'#99dfff32')}
+if(gl)for(let x of [-D,D])gl.ball([x,0,0],.115,"#ffaf58")
+else for(let [x,y] of [P,Q]){halo(x,y,unit*2.04,'#206eff',.65);circle(x,y,unit*.94,null,'#99dfff32')}
 cloud(1,-D,sc,phase);cloud(1,D,sc,phase)
-for(let [x,y] of [P,Q]){
+if(!gl)for(let [x,y] of [P,Q]){
 halo(x,y,.48*unit,'#ff7338');halo(x,y,.26*unit,'#ffbf79')
 circle(x,y,.108*unit,'#fff6d9');circle(x,y,.169*unit,null,'#ffcca595')}
 let Y=cy+unit*1.86
@@ -68,6 +72,7 @@ path([[P[0],Y],[Q[0],Y]],'#d6e9ffab')}
 txt(fmt(R,1)+' пм',cx,Y+18,15)
 txt(params.anti?'σ*₁ₛ':R<115?'σ₁ₛ':'1s  +  1s',cx,cy-unit*2.12,18,'#c9dcff')}
 function lobe(v,col){
+if(gl)return gl.lobe(v,col)
 let [x,y]=project(...v),dx=x-cx,dy=y-cy,L=hypot(dx,dy)
 g.save();g.translate(cx,cy);g.rotate(Math.atan2(dy,dx));g.translate(L*.55,0);g.scale(max(.67*unit,L*.55),.62*unit)
 let grad=g.createRadialGradient(-.2,-.4,0,0,0,1)
@@ -86,11 +91,11 @@ for(let i of [-1,1]){
 let q=plus(v,scale(plus(scale(dir,.612),scale(u,.791*i)),sz*.39))
 link(v,q);ball(q,.148*sz,light)}}
 function complex(){
-let vs=axes.flatMap(v=>[v,scale(v,-1)]),count=labMode?params.count:6
-let r=labMode?1.49:2.35-.86*smooth(t/2)
-if((t>2||labMode)&&count===6)for(let v of vs)for(let u of vs)if(hypot(...plus(v,u))>1&&hypot(...plus(v,u))<2)link(scale(v,r),scale(u,r),'#80c5ff66',.012)
+let vs=axes.flatMap(v=>[v,scale(v,-1)]),count=params.count
+let r=2.35-.86*smooth(t/2)
+if((t>2)&&count===6)for(let v of vs)for(let u of vs)if(hypot(...plus(v,u))>1&&hypot(...plus(v,u))<2)link(scale(v,r),scale(u,r),'#80c5ff66',.012)
 ball([0,0,0],.54,cyan,'Mg²⁺')
-vs.slice(0,count).forEach((v,i)=>{let q=scale(v,r);if(t>1||labMode)link([0,0,0],q,'#99d0ff88');if(labMode||t>.1+i*.12)water(q,v,.98)})}
+vs.slice(0,count).forEach((v,i)=>{let q=scale(v,r);if(t>1)link([0,0,0],q,'#99d0ff88');if(t>.1+i*.12)water(q,v,.98)})}
 function salt(){
 let k=smooth((t-1)/1.65)
 for(let i=0;i<4;i++)for(let j=0;j<2;j++)for(let z=0;z<2;z++){
@@ -123,12 +128,19 @@ for(let i of [-1,1]){let f=smooth(t-1);txt(i<0?'−':'+',i*min(1.18,.32+f*1.9),-
 if(t>=.6&&t<2.5)for(let i of [0,1]){let x=-2+4*smooth((t-.65-i*.22)/1.57);circle(x,-1.86,.085,'#ffac64');txt('e⁻',x,-2.13,.22,'#ffb577')}
 if(t>2.5)circle(2.23,.32,.19,'#e98139')
 g.restore()}
+let gpu,gl,requested=false
 function draw(){
+if(!requested){
+ requested=true
+ import('./practice.js').then(m=>{gpu=m.createPractice(scene,clouds,()=>dirty=true);dirty=true}).catch(()=>{scene.dataset.renderer='canvas'})
+}
 width=scene.clientWidth;height=scene.clientHeight
 let d=min(devicePixelRatio,2)
 if(scene.width!==Math.round(width*d)||scene.height!==Math.round(height*d)){scene.width=Math.round(width*d);scene.height=Math.round(height*d)}
 g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,width,height)
 cx=width/2;cy=height*.46;unit=min(width/7.65,height/6.55)
+gl=gpu?.begin(width,height,unit,yaw,pitch)?gpu:null
+scene.dataset.renderer=gl?'webgl':'canvas'
 ca=cos(yaw);sa=sin(yaw);cb=cos(pitch);sb=sin(pitch);objects=[]
 for(let [x,y,k] of dust){g.fillStyle='rgba(170,205,255,'+k*.34+')';g.fillRect(x*width,y*height,k*1.5,k*1.5)}
 for(let i=0;i<120;i++){
@@ -138,12 +150,22 @@ circle(cx,cy,2.72*unit,null,'#94baff21')
 if(id==='h2')hydrogen()
 if(id==='atom'){
 if(stage)cloud(stage,0,[0,.82,.285,.136][stage]*params.zoom)
-halo(cx,cy,unit*.56,'#ff7c39');circle(cx,cy,unit*.105,'#ffddbb')
+if(gl)gl.ball([0,0,0],.108,'#ffb566');else halo(cx,cy,unit*.56,'#ff7c39');if(!gl)circle(cx,cy,unit*.105,'#ffddbb')
 if(!stage)txt('p⁺',cx,cy+.6*unit,19)}
 if(id==='hybrid')hybrid()
 if(id==='complex')complex()
 if(id==='salt')salt()
-if(id==='cell')cell()
+if(id==='cell'){
+ if(!gl)cell()
+ else{
+ gl.cell(t,params.z,params.c)
+ for(let s of [-1,1]){
+ let [x,y]=project(s*2,2.14,0)
+ txt(s<0?'Zn  −':'Cu  +',x,y,16)
+ }
+ txt(fmt(voltage(params.z,params.c),3)+' В',cx,cy-2.55*unit,18)
+ }
+}
 if(id==='rate'){
 let L=2.2-1.76*smooth(t/3)
 let p=[-L,0,0],q=[L,0,0]
@@ -151,11 +173,12 @@ if(t>=1.55)link(p,q,'#eabf94',.12*smooth((t-1.55)/1.45))
 ball(p,.48,cyan,'A');ball(q,.43,gold,'B')
 if(t>1.5&&t<2.5)halo(cx,cy,unit*1.5,'#ff7641',1-2*abs(t-2))
 txt(['A  +  B','A  ···  B','[A ··· B]‡','AB'][stage],cx,cy+unit*1.6,20)}
+if(gl)gl.draw()
 objects.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())}
 
 
 const $=s=>document.getElementById(s),query=s=>document.getElementById("lesson").querySelector(s),fmt=(n,k=2)=>n.toLocaleString('ru-RU',{maximumFractionDigits:k,minimumFractionDigits:k})
-let id,topic,t=0,target=0,stage=0,params,labMode=false,auto=false,playing=false,pointer,dirty=true,previous=0,prevStage=-1,sliders=[]
+let id,topic,t=0,target=0,stage=0,params,auto=false,playing=false,pointer,dirty=true,previous=0,prevStage=-1,sliders=[]
 const re=74.14,rs=[240,136,re,35],distance=()=>mix(rs[min(2,Math.floor(t))],rs[min(3,Math.floor(t)+1)],t-min(2,Math.floor(t)))
 function setDistance(x){let i=x>=136?0:x>=re?1:2;go(i+(rs[i]-x)/(rs[i]-rs[i+1]),true)}
 function scrub(e){
@@ -170,7 +193,7 @@ function ratio(T){return exp(params.ea*1000/8.31446*(1/298-1/T))}
 function profile(x){return x<=2?params.ea*smooth(x/2):mix(params.ea,-20,smooth(x-2))}
 function run(v){playing=v;$('play').innerHTML='<svg viewBox="0 0 24 24"><path d="'+(v?'M7 5h3v14H7zM14 5h3v14h-3z':'M8 5l11 7-11 7z')+'"/></svg>';$('play').setAttribute('aria-label',v?'Пауза':'Воспроизвести')}
 function go(x,instant=false){run(false);target=max(0,min(x,3));if(instant)t=target;dirty=true}
-function resetView(){yaw={h2:-.17,atom:.08,complex:.59,salt:-.26,hybrid:.46,rate:-.22}[id]||0;pitch={h2:.32,atom:.04,complex:.42,salt:-.35,hybrid:.35}[id]||0;auto=false;$('lessonSpin').classList.remove('active');dirty=true}
+function resetView(){yaw={h2:-.17,atom:.08,complex:.59,salt:-.26,cell:-.19,hybrid:.46,rate:-.22}[id]||0;pitch={h2:.32,atom:.04,complex:.42,salt:-.35,cell:-.21,hybrid:.35}[id]||0;auto=false;$('lessonSpin').classList.remove('active');dirty=true}
 function defaults(){params={anti:false,zoom:1,extra:false,count:6,hide:false,z:1,c:1,T:298,ea:45}}
 function init(which){
 id=which
@@ -179,9 +202,9 @@ $('topic').textContent=topic.name+'  /  '+topic.symbol;query('h1').textContent=t
 query('h1').style.fontSize=topic.title.length>11?'clamp(30px,3.4vw,64px)':''
 $('bar').replaceChildren()
 topic.steps.forEach((s,i)=>{let el=document.createElement('button');el.innerHTML='<i></i>'+s;el.style.left=i*100/3+'%';el.onclick=()=>go(i);$('bar').append(el)})
-$('scene').setAttribute('aria-label',topic.title);$('scene').style.cursor=id==='cell'?'default':'grab'
-$('lessonSpin').hidden=$('reset').hidden=id==='cell';query('aside').style.display=id==='cell'?'none':'flex'
-go(0,true);resetView();defaults();mode(labMode);window.scrollTo(0,0)}
+$('scene').setAttribute('aria-label',topic.title);$('scene').style.cursor='grab'
+$('lessonSpin').hidden=$('reset').hidden=false;query('aside').style.display='flex'
+go(0,true);resetView();defaults();resetControls();window.scrollTo(0,0)}
 function range(key,title,low,high,step,show,read=()=>params[key],write=x=>params[key]=x){
 let el=document.createElement('label');el.innerHTML='<div class="row">'+title+'<output></output></div><input aria-label="'+title+'" type="range" min="'+low+'" max="'+high+'" step="'+step+'">'
 let input=el.querySelector('input');input.oninput=()=>{write(+input.value);dirty=true}
@@ -189,17 +212,12 @@ sliders.push(()=>{input.value=read();el.querySelector('output').textContent=show
 function toggle(key,no,yes){[no,yes].forEach((s,i)=>{let el=document.createElement('button');el.textContent=s;el.classList.toggle('active',params[key]===!!i);el.onclick=()=>{params[key]=!!i;prevStage=-1;controls();dirty=true};$('controls').append(el)})}
 function controls(){
 $('controls').replaceChildren();sliders=[]
-if(!labMode)return
-if(['atom','hybrid','salt','cell','rate'].includes(id)){
-let options=document.createElement('div');options.className='labSteps'
-topic.steps.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>{go(i,true);dirty=true};options.append(b)})
-$('controls').append(options)}
 if(id==='h2'){
 range('R','Межъядерное расстояние',35,240,.01,x=>fmt(x,2)+' пм',distance,x=>{setDistance(x)})
 toggle('anti','Связывающая σ','Разрыхляющая σ*')}
 if(id==='atom')range('zoom','Масштаб облака',.6,1.5,.05,x=>fmt(x,2)+' ×')
 if(id==='hybrid')toggle('extra','Только гибриды','Все орбитали')
-if(id==='complex')range('count','Число лигандов',1,6,1,x=>x)
+if(id==='complex')range('count','Число лигандов',1,6,1,x=>x,()=>params.count,x=>{params.count=x;go(3,true);prevStage=-1})
 if(id==='salt')toggle('hide','С водой','Только ионы')
 if(id==='cell'){
 range('z','Активность Zn²⁺',-3,0,.01,x=>fmt(10**x,3),()=>Math.log10(params.z),x=>params.z=10**x)
@@ -207,19 +225,15 @@ range('c','Активность Cu²⁺',-3,0,.01,x=>fmt(10**x,3),()=>Math.log10
 if(id==='rate'){
 range('T','Температура',250,500,1,x=>x+' К')
 range('ea','Энергия активации',15,80,1,x=>x+' кДж/моль')}}
-function mode(v){
-labMode=v;$('learn').classList.toggle('active',!v);$('lab').classList.toggle('active',v)
-if(!v)defaults()
-if(v&&(id==='complex'||id==='salt'))go(3,true)
-if(v&&['atom','hybrid'].includes(id)&&t<.5)go(1,true)
+function resetControls(){
 controls();prevStage=-1;dirty=true}
 function graph(){
 let canvas=$('graph'),ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight
 canvas.width=W*2;canvas.height=H*2;ctx.scale(2,2)
 let xs,xe,ys,ye,f,d,label,name,value
-if(id==='h2'){xs=35;xe=240;ys=-5;ye=1.6;f=energy;d=distance();label=['35','74','240 пм'];name='Энергия H₂';value=fmt(f(d))+' эВ'}
+if(id==='h2'){xs=35;xe=240;ys=-5;ye=1.6;f=energy;d=distance();label=['35','74','240 пм'];name=params.anti?'Основное состояние H₂':'Энергия H₂';value=fmt(f(d))+' эВ'}
 if(id==='cell'){xs=-3;xe=3;ys=1;ye=1.2;f=x=>voltage(10**x,1);d=Math.log10(params.z/params.c);label=['−3','0','3   lg Q'];name='ЭДС при 298 К';value=fmt(f(d),3)+' В'}
-if(id==='rate'){xs=0;xe=3;ys=-25;ye=params.ea+7;f=profile;d=t;label=['A + B','‡','AB'];name=labMode?'k(T) / k(298 К)':'Энергия';value=labMode?ratio(params.T).toPrecision(3).replace('.',','):fmt(f(d),1)+' кДж/моль'}
+if(id==='rate'){xs=0;xe=3;ys=-25;ye=params.ea+7;f=profile;d=t;label=['A + B','‡','AB'];name='k(T) / k(298 К)';value=ratio(params.T).toPrecision(3).replace('.',',')}
 $('metric').textContent=name;query('b').textContent=value
 const X=x=>9+(W-28)*(x-xs)/(xe-xs),Y=y=>7+(H-36)*(ye-y)/(ye-ys)
 let mark=id==='h2'?re:id==='rate'?2:0
@@ -236,24 +250,25 @@ if(id==='cell')ctx.fillText('1,10 В',11,Y(1.1)+16)
 ctx.font='13px Arial';ctx.fillStyle='#bac4d6';label.forEach((s,i)=>{ctx.textAlign=['left','center','right'][i];ctx.fillText(s,[2,X(mark),W-2][i],H-6)})}
 function update(){
 stage=Math.round(t)
-if(labMode)queryAllSteps()
-function queryAllSteps(){document.querySelectorAll('.labSteps button').forEach((b,i)=>b.classList.toggle('active',i===stage))}
 if(stage!==prevStage){
 prevStage=stage
 let [title,desc]=topic.text[stage]
-if(id==='h2'&&stage===2)desc='Минимум энергии соответствует расстоянию 74,14 пм. Два электрона с противоположными спинами занимают связывающую орбиталь.';if(labMode){
+if(id==='h2'&&stage===2)desc='Минимум энергии соответствует расстоянию 74,14 пм. Два электрона с противоположными спинами занимают связывающую орбиталь.';{
 let extra={h2:params.anti?['Узел между ядрами','В σ* функции 1s вычитаются. Поверни модель, чтобы рассмотреть узловую плоскость. Кривая ниже относится к основному состоянию H₂.']:['Найди минимум','Подбери расстояние, при котором энергия минимальна. Сравни форму облаков σ и σ* при том же расстоянии.'],
 cell:['Уравнение Нернста','Q = a(Zn²⁺) / a(Cu²⁺). Меняй активности и следи за ЭДС. При Q = 1 она равна стандартной.'],
 rate:['Уравнение Аррениуса','Сравни k при выбранной температуре и 298 К. График показывает энергетический профиль в кДж/моль. Нагрев сам по себе не меняет барьер.'],
 complex:['Координационная сфера','Добавляй молекулы воды и вращай модель. При заполнении всех шести мест появятся рёбра октаэдра.'],
 salt:['Сравни ориентацию','Перейди к гидратам. Скрой воду, найди пару отделившихся ионов и верни воду. Как ориентированы молекулы у каждого иона?']}
-if(extra[id])[title,desc]=extra[id];else if(id==='atom'){title='Сравни орбитали';desc='Выбери состояние, измени масштаб и поверни облако. Найди плоскости, в которых плотность обращается в ноль.'}else if(id==='hybrid'){title='Сравни направления';desc='Выбери тип гибридизации и включи оставшиеся p-орбитали. Сколько из них не участвует в гибридизации?'}}
+$('task').textContent=extra[id]?.[1]||(id==='atom'?'Поверни облако и найди узловые плоскости.':'Сравни направления гибридов и оставшихся p-орбиталей.')
+if(id==='h2'&&params.anti){title='Узел между ядрами';desc='Цветом показан знак волновой функции. В узловой плоскости электронная плотность этой орбитали равна нулю.'}
+if(id==='complex'&&params.count<6&&stage===3){title='Неполная сфера';desc='Показана часть октаэдра. Это учебная схема заполнения мест, а не расчёт устойчивой геометрии.'}
+}
 query('h2').textContent=title;$('desc').textContent=desc
 Array.from($('bar').children).forEach((el,i)=>el.classList.toggle('on',i===stage))
 $('plot').hidden=!['h2','rate','cell'].includes(id)}
 $('progress').value=t*1000;$('bar').style.setProperty('--f',t/3*100+'%')
 $('caption').textContent=id==='cell'?'Zn  |  Zn²⁺  ‖  Cu²⁺  |  Cu':id==='h2'?'Потяни, чтобы вращать':id==='atom'?['Протон','1s','2pₓ','3dₓᵧ'][stage]:'Вращение мышью или пальцем'
-if(id==='h2')$('caption').textContent=labMode?'Меняй расстояние на графике':'Потяни, чтобы вращать';sliders.forEach(f=>f());if(!$('plot').hidden)graph();draw()}
+if(id==='h2')$('caption').textContent='Меняй расстояние на графике';sliders.forEach(f=>f());if(!$('plot').hidden)graph();draw()}
 const modal=query('dialog'),content=$('content')
 function show(title,body=''){content.innerHTML=body;$('modalTitle').textContent=title;modal.showModal()}
 $('close').onclick=()=>modal.close()
@@ -269,12 +284,12 @@ $('lessonSpin').onclick=()=>{auto=!auto;$('lessonSpin').classList.toggle('active
 $('reset').onclick=resetView
 $('play').onclick=()=>{if(t>=2.999)go(0,true);run(!playing)}
 $('progress').oninput=e=>go(e.target.value/1000,true)
-scene.onpointerdown=e=>{if(id==='cell')return;pointer=e;scene.setPointerCapture(e.pointerId);if(auto)$('lessonSpin').click()}
+scene.onpointerdown=e=>{pointer=e;scene.setPointerCapture(e.pointerId);if(auto)$('lessonSpin').click()}
 scene.onpointermove=e=>{if(pointer){yaw+=(e.clientX-pointer.clientX)*.009;pitch-=(e.clientY-pointer.clientY)*.009;pointer=e;dirty=true}}
 scene.onlostpointercapture=()=>pointer=null
-window.addEventListener('wheel',e=>{if(labMode||$('lesson').hidden||modal.open||e.ctrlKey||innerWidth<=760||document.body.scrollHeight>innerHeight+2&&!scene.matches(':hover'))return
+window.addEventListener('wheel',e=>{if($('lesson').hidden||modal.open||e.ctrlKey||innerWidth<=760||document.body.scrollHeight>innerHeight+2&&!scene.matches(':hover'))return
 e.preventDefault();go(target+Math.sign(e.deltaY)*min(.26,abs(e.deltaY)*(e.deltaMode?.06:.0022)))},{passive:false})
-onkeydown=e=>{if(labMode||$('lesson').hidden||modal.open||['INPUT','SELECT'].includes(e.target.tagName))return;if(e.key.startsWith('Arrow')){e.preventDefault();go(Math.round(target)+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1))}}
+onkeydown=e=>{if($('lesson').hidden||modal.open||['INPUT','SELECT'].includes(e.target.tagName))return;if(e.key.startsWith('Arrow')){e.preventDefault();go(Math.round(target)+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1))}}
 window.addEventListener('resize',()=>dirty=true)
 function tick(now){
 requestAnimationFrame(tick)
@@ -287,20 +302,23 @@ if(dirty){dirty=false;update()}}
 
 
 let logbook={}
+try{logbook=JSON.parse(localStorage.getItem('orbita.log')||'{}')||{}}catch{}
 for(let k of Object.keys(topics))$('lessonTopic').add(new Option(topics[k].name,k))
-$('lessonTopic').onchange=()=>location.hash=(labMode?'lab/':'')+$('lessonTopic').value
+$('lessonTopic').onchange=()=>location.hash=$('lessonTopic').value
 function readings(){
-$('bookTitle').hidden=!logbook[id]?.length
+try{localStorage.setItem('orbita.log',JSON.stringify(logbook))}catch{}
+$('clearLog').hidden=$('bookTitle').hidden=!logbook[id]?.length
 $('readings').replaceChildren(...(logbook[id]||[]).map(x=>{let p=document.createElement('p');p.textContent=x;return p}))}
+$('clearLog').onclick=()=>{logbook[id]=[];readings()}
 $('record').onclick=()=>{
-let line={h2:fmt(distance(),2)+' пм · '+fmt(energy(distance()))+' эВ (осн. состояние) · '+(params.anti?'σ*':'σ'),cell:'a(Zn²⁺) '+fmt(params.z,3)+' · a(Cu²⁺) '+fmt(params.c,3)+' · '+fmt(voltage(params.z,params.c),3)+' В',rate:params.T+' К · '+params.ea+' кДж/моль · k/k₂₉₈ = '+ratio(params.T).toPrecision(3),complex:'Лигандов '+params.count+' · КЧ '+params.count,atom:topic.steps[stage]+' · масштаб '+fmt(params.zoom)+'×',hybrid:topic.steps[stage]+(params.extra?' · все орбитали':' · гибриды'),salt:topic.steps[stage]+(params.hide?' · только ионы':' · с водой')}[id]
+let line={h2:fmt(distance(),2)+' пм · '+fmt(energy(distance()))+' эВ (осн. состояние) · '+(params.anti?'σ*':'σ'),cell:'a(Zn²⁺) '+fmt(params.z,3)+' · a(Cu²⁺) '+fmt(params.c,3)+' · '+fmt(voltage(params.z,params.c),3)+' В',rate:params.T+' К · '+params.ea+' кДж/моль · k/k₂₉₈ = '+ratio(params.T).toPrecision(3),complex:'Молекул воды в кадре · '+axes.flatMap(v=>[v,v]).slice(0,params.count).filter((_,i)=>t>.1+i*.12).length,atom:topic.steps[stage]+' · масштаб '+fmt(params.zoom)+'×',hybrid:topic.steps[stage]+(params.extra?' · все орбитали':' · гибриды'),salt:topic.steps[stage]+(params.hide?' · только ионы':' · с водой')}[id]
 logbook[id]=[line,...(logbook[id]||[])].slice(0,4);readings();dirty=true}
-$('restore').onclick=()=>{defaults();resetView();go(0,true);mode(true);logbook[id]=[];readings()}
-window.lessonRoute=(k,v)=>{
-run(false);if(k!==id){labMode=v;init(k)}else if(labMode!==v)mode(v)
-$('lesson').classList.toggle('experiment',v);$('lessonTopic').value=k
-$('lab').href='#lab/'+k;$('learn').href='#'+k
-$('bench').hidden=!v;readings();dirty=true;prevStage=-1}
+$('restore').onclick=()=>{defaults();resetView();go(0,true);resetControls();readings()}
+window.lessonRoute=k=>{
+run(false);if(k!==id)init(k)
+$('lesson').classList.add('practice');$('lessonTopic').value=k
+$('learn').href='#'+k
+readings();dirty=true;prevStage=-1}
 requestAnimationFrame(tick)
 
 })()

@@ -54,11 +54,19 @@ let ans=await api(url+'wbgetentities&props=claims&ids='+ids.join('%7C'))
 return ids.flatMap(i=>ans.entities?.[i]?.claims?.P662?.map(c=>Number(c.mainsnak?.datavalue?.value))||[]).filter(Number.isSafeInteger)}
 function list(arr,msg){
 $('status').textContent=msg;$('list').replaceChildren()
-for(let p of arr){
+let offset=0
+function more(){
+for(let p of arr.slice(offset,offset+80)){
 let b=el('button',label(p).slice(0,75));b.dataset.id=p.CID
 b.append(el('em',sub(p.MolecularFormula)+'   ·   '+(p.source?'':'CID ')+p.CID+(p.dim?'   ·   '+p.dim+'D':'')))
 b.onclick=()=>openMol(p);$('list').append(b)}
-$('list').scrollTop=0;highlight()}
+offset+=80
+if(offset<arr.length){
+ const next=el('button','Показать ещё')
+ next.onclick=()=>{next.remove();more();highlight()}
+ $('list').append(next)
+}}
+more();$('list').scrollTop=0;highlight()}
 function highlight(){for(let b of $('list').children)b.classList.toggle('on',b.dataset.id===String(selected?.CID))}
 async function openMol(p){
 let key=++requestID
@@ -79,6 +87,7 @@ async function search(e){
 e.preventDefault();let q=normal($('query').value);if(!q)return all()
 let ticket=++queryID;requestID++
 let type=$('type').value
+if(type!=='rcsb'){await extendLibrary();if(ticket!==queryID)return}
 if(type==='rcsb'){
 let id=q.toUpperCase()
 if(!/^[A-Z0-9]{1,5}$/.test(id))return list([],'Введи код компонента, например ATP.')
