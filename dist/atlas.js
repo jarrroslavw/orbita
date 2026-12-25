@@ -35,7 +35,15 @@ $('cards').replaceChildren();$('nextCards').hidden=count>=arr.length
 for(let p of arr.slice(0,count)){let b=el('button');b.append(thumb(p),el('span',label(p)),el('em',sub(p.MolecularFormula)+' · '+p.dim+'D · '+(p.source||'PubChem')));b.onclick=()=>{
 sv=scrollY;restoreAtlas=true;queryID++;requestID++;selected=p;$('query').value='';list([p],'Выбрано из атласа');location.hash='db'};$('cards').append(b)}}
 function route(){
-let h=location.hash.slice(1)||'h2',k=h.replace(/^lab\//,''),experiment=h.startsWith('lab/')
+let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,''),experiment=h.startsWith('lab/')
+if(h==='start'){
+mode='start'
+$('lesson').hidden=$('tools').hidden=$('geometry').hidden=true
+document.title='Orbita · Интерактивная химия'
+window.orbitaHome(true)
+return
+}
+window.orbitaHome(false)
 mode=['table','db','build','atlas','geometry'].includes(h)?h:'lesson'
 let lesson=mode==='lesson',catalog=mode==='atlas',geometry=mode==='geometry'
 $('lesson').hidden=!lesson;$('tools').hidden=lesson||geometry;$('geometry').hidden=!geometry
