@@ -113,3 +113,11 @@
  #compare table{font-size:13px}
  #compare th,#compare td{padding:9px 4px}
 }
+
+#compare .shareTools{margin-bottom:14px}
+#compare .copy{color:#ffb08d;border-color:#985937}
+#compare .message,#compare .recent{font-size:14px;color:#a8cafa}
+#compare .recent{margin:0 0 16px}
+#compare .recent summary{cursor:pointer}
+#compare .savedLinks a{display:block;padding:7px;overflow-wrap:anywhere}
+#compare .manualLink{flex-basis:100%}
