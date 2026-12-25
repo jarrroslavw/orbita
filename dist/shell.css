@@ -71,3 +71,13 @@
 .hint,.xyz,.ruler summary,.coord summary{color:#abc2dd;font-size:13px}
 .ruler summary,.coord summary{cursor:pointer;padding:7px 0}
 .xyz{font:13px/1.75 monospace;max-height:200px;overflow:auto;white-space:pre}
+
+.coord .rowTools{margin:12px 0}
+#tools .coord input{width:93px}
+.coord label{font-size:13px;color:#b9c9de}
+.sphere{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sphere>div{flex:1 1 152px;overflow-wrap:anywhere}
+#tools .sphere p{margin:4px 0;font-size:14px}
+.sphere canvas,.crystalCanvas{position:static;display:block;touch-action:none;cursor:grab;background:radial-gradient(ellipse,#192941,#0c131e);border-radius:16px}
+.sphere canvas{width:clamp(142px,43%,220px);height:172px}
+.coord .xyz{white-space:pre-wrap}

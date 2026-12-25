@@ -27,7 +27,7 @@ const cod=(()=>{
  function render(repeat=1){
   const [cell,sites,doi]=raw
   const g=cellGeometry(raw,repeat),r=current
-  const p={...g,dim:3,bonds:[],cell:true,CID:'COD '+r[0],source:'COD',Title:title(r),MolecularFormula:r[1],url:endpoint+r[0]+'.html',IUPACName:'Линии обозначают ближайших соседей по расстоянию. Граничные узлы повторяются. Объём и параметры относятся к одной ячейке.'}
+  const p={...g,raw,dim:3,bonds:[],cell:true,CID:'COD '+r[0],source:'COD',Title:title(r),MolecularFormula:r[1],url:endpoint+r[0]+'.html',IUPACName:'Линии обозначают ближайших соседей по расстоянию. Граничные узлы повторяются. Объём и параметры относятся к одной ячейке.'}
   if(!$('neighbors').checked)p.edges=[]
   display(p)
   facts('facts',[['Формула COD',r[1]],['Группа',r[3]],['Номер группы',r[4]||'—'],['Год',r[5]],['a · b · c, Å',cell.slice(0,3).map(x=>+x.toFixed(5)).join(' · ')],['α · β · γ, °',cell.slice(3).map(x=>+x.toFixed(4)).join(' · ')],['Объём, Å³',g.volume.toFixed(2)],['Узлов в ячейке',sites.length]])
