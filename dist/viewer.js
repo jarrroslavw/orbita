@@ -27,6 +27,14 @@ if(!edit&&!p.source){
  $('details').after(props)
 }
 if(!edit){$('pub').href=p.url||'https://pubchem.ncbi.nlm.nih.gov/compound/'+p.CID;$('pub').textContent='Запись '+(p.source||'PubChem');$('edit').hidden=$('download').hidden=!!p.cell}
+if(!edit){
+ const key=({5234:'NaCl',783:'H2',10112:'CaCO3',962:'H2O',176:'CH3COOH',24462:'CuSO4','COD 9008678':'NaCl','COD 9000095':'CaCO3','COD 9000226':'CaCO3','COD 9011352':'MgCl2·6H2O'})[p.CID]
+ if(key){
+  const a=el('a','Паспорт и реакции →')
+  a.href='engine.html#passport?f='+encodeURIComponent(key)
+  $('recordLinks').append(a);$('recordLinks').hidden=false
+ }
+}
 $('ruler').hidden=edit||p.dim!==3
 $('coord').hidden=!p.raw
 environment=p.raw?coordination($('coord'),p.raw):null
