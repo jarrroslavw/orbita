@@ -23,3 +23,8 @@ near(C.convert('1,5 М','ммоль/л'),1500)
 assert.throws(()=>C.convert('5 %','М'))
 assert.throws(()=>C.convert('-300 °C','K'))
 console.log('Chemical core OK')
+
+run(read('constants.js'))
+near(run('Math.log10(K.carbon1)'),-6.352)
+near(run('Math.log10(K.phos2)'),-7.207)
+assert.ok(run('K.calcite<K.aragonite'))
