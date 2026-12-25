@@ -12,3 +12,8 @@ assert.equal(C.formula('[Fe(CN)6]3-').z,-3)
 assert.equal(C.formula('NH₄⁺').z,1)
 assert.equal(C.formula('¹³CH4').atoms['13C'],1)
 for(const f of ['Fe3+','Al0','K(Cl','Xx','Na·','(OH]'])assert.throws(()=>C.formula(f))
+
+assert.equal(C.balance('FeS2 + O2 → Fe2O3 + SO2').coeff.join(), '4,11,2,8')
+assert.equal(C.balance('MnO4^- + H+ + e- → Mn^2+ + H2O').coeff.join(),'1,8,5,1,4')
+assert.throws(()=>C.balance('Fe^2+ → Fe^3+'))
+assert.throws(()=>C.balance('C + O2 → CO + CO2'))

@@ -66,3 +66,33 @@ const Chem=(()=>{
  }
  return {formula,setElements,fail}
 })()
+
+// Integer row elimination; a unique positive primitive kernel vector is required.
+Chem.balance=function(input){
+ const sides=input.trim().split(/\s*(?:->|→|=)\s*/)
+ if(sides.length!==2)Chem.fail('Раздели части стрелкой →.')
+ const [left,right]=sides.map(x=>x.split(/\s+\+\s+/))
+ const species=[...left,...right].map(x=>x==='e-'?{atoms:{},z:-1,display:'e⁻'}:Chem.formula(x))
+ const n=species.length
+ if(n>16)Chem.fail('Поддерживается до 16 веществ.')
+ const keys=[...new Set(species.flatMap(s=>Object.keys(s.atoms))),'charge']
+ const rows=keys.map(k=>species.map((s,i)=>BigInt((i<left.length?1:-1)*(k==='charge'?s.z:(s.atoms[k]||0)))))
+ const gcd=(a,b)=>{while(b)[a,b]=[b,a%b];return a<0n?-a:a}
+ const reduce=row=>{const g=row.reduce(gcd,0n)||1n;return row.map(v=>v/g)}
+ const pivots=[]
+ for(let j=0;j<n;j++){
+  const i=pivots.length,k=rows.findIndex((r,h)=>h>=i&&r[j]!==0n)
+  if(k<0)continue
+  ;[rows[i],rows[k]]=[rows[k],rows[i]]
+  rows.forEach((r,h)=>{if(h!==i&&r[j])rows[h]=reduce(r.map((v,m)=>v*rows[i][j]-rows[i][m]*r[j]))})
+  pivots.push(j)
+ }
+ if(pivots.length!==n-1)Chem.fail(pivots.length===n?'Нет ненулевого баланса. Проверь состав и заряд.':'Баланс неоднозначен. Уточни набор веществ.')
+ const free=species.findIndex((s,i)=>!pivots.includes(i)),scale=pivots.reduce((a,j,i)=>a*rows[i][j],1n)
+ const v=Array(n).fill(scale)
+ pivots.forEach((j,i)=>v[j]=-scale*rows[i][free]/rows[i][j])
+ const coeff=reduce(v).map(x=>Number(scale<0n?-x:x))
+ if(coeff.some(x=>x<=0||!Number.isSafeInteger(x)))Chem.fail('Положительный баланс не найден или коэффициенты слишком велики.')
+ const names=species.map((s,i)=>(coeff[i]>1?coeff[i]:'')+s.display)
+ return {coeff,species,split:left.length,text:names.slice(0,left.length).join(' + ')+' → '+names.slice(left.length).join(' + ')}
+}

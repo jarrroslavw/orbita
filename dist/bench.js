@@ -28,3 +28,16 @@ function route(){
  pages[active][1](new URLSearchParams(query))
 }
 fetch('elements.json').then(r=>r.json()).then(data=>{Chem.setElements(data);window.onhashchange=route;route()}).catch(e=>$('#surface').textContent='Ошибка запуска. '+e.message)
+
+pages.balance=['Реакции',s=>tool('Баланс реакции',field('eq','Схема без коэффициентов',s.get('eq')||'FeS2 + O2 → Fe2O3 + SO2')+field('amounts','Реагенты по порядку, моль через ;','')+field('yield','Выход продукта, %','100'),v=>{
+ const {coeff,species,split,text}=Chem.balance(v.eq)
+ const lines=species.map((p,i)=>[p.display,coeff[i],p.z])
+ let out='<small>Баланс атомов и заряда</small><h2>'+text+'</h2>'+table(['Частица','Коэфф.','Заряд'],lines)
+ if(v.amounts.trim()){
+  const a=v.amounts.split(';').map(x=>Number(x.trim().replace(',','.'))),y=Number(v.yield.replace(',','.'))
+  if(a.length!==split||a.some(x=>!(x>0&&Number.isFinite(x)))||!v.yield.trim()||!(y>=0&&y<=100))Chem.fail('Проверь количества и выход от 0 до 100 %.')
+  const ext=a.map((x,i)=>x/coeff[i]),e=Math.min(...ext)
+  out+='<p>Лимитирует '+ext.map((x,i)=>x===e?species[i].display:'').filter(Boolean).join(', ')+'. Степень протекания ξ = min(nᵢ/νᵢ) = '+num(e)+' моль.</p>'+table(['Продукт','Теория, моль','При выходе, г'],species.slice(split).map((p,i)=>[p.display,num(e*coeff[i+split]),num(e*coeff[i+split]*p.mass*y/100)]))
+ }
+ return out+'<p>Атомы и заряд сохранены. Возможность реакции и её скорость требуют отдельной проверки.</p>'
+},'Разделяй вещества пробелами вокруг +. Для полуреакций указывай e-, H+, H2O или OH- явно. Пример Fe^2+ → Fe^3+ + e-.')]
