@@ -68,3 +68,22 @@ function solve(input){
  }
  throw Error('Нет сходимости. Проверь концентрации и условия.')
 }
+
+// Extent x > 0 means precipitation per kg of water. Negative x dissolves inventory.
+function mineral(input){
+ const {phase,solid=0}=input
+ if(!['calcite','aragonite'].includes(phase))throw Error('Выбери фазу.')
+ assertRange(solid,0,.1)
+ const at=x=>solve({...input,ca:input.ca-x,carbon:input.gas==null?input.carbon-x:0})
+ const initial=at(0),upper=input.gas==null?Math.min(input.ca,input.carbon):input.ca
+ let lo=-solid,hi=upper
+ const low=at(lo)
+ if((low[phase]??-Infinity)<=0)return {initial,final:low,x:lo,remaining:0}
+ for(let i=0;i<60;i++){
+  const x=(lo+hi)/2,final=at(x)
+  if(final[phase]!==null&&Math.abs(final[phase])<1e-9)return {initial,final,x,remaining:solid+x}
+  if((final[phase]??-Infinity)>0)lo=x
+  else hi=x
+ }
+ throw Error('Баланс осадка не сошёлся.')
+}

@@ -1,7 +1,7 @@
 'use strict'
 const $=s=>document.querySelector(s)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const num=(x,d=5)=>Number.isFinite(x)?Number(x.toPrecision(d)).toLocaleString('ru-RU',{maximumSignificantDigits:d,useGrouping:false}):'—'
+const num=(x,d=5)=>Number.isFinite(x)?x!==0&&(Math.abs(x)<.0001||Math.abs(x)>1e6)?x.toExponential(d-1).replace('.',','):Number(x.toPrecision(d)).toLocaleString('ru-RU',{maximumSignificantDigits:d,useGrouping:false}):'—'
 const table=(head,rows)=>'<table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 const field=(key,label,value,options)=>'<label>'+label+(options?'<select name="'+key+'">'+options.map(o=>'<option '+(o===value?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>':'<input autocomplete="off" name="'+key+'" value="'+esc(value)+'">')+'</label>'
 const pages={}

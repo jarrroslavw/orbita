@@ -52,3 +52,20 @@ run(read('thermo.js'))
 near(run("thermo('Испарение воды',298.15,1).H"),44.004)
 near(run("thermo('Образование воды',298.15,1).G"),-237.13,.05)
 assert.throws(()=>run("thermo('Испарение воды',300,0)"))
+
+run("const pages={};"+read('vessel.js'))
+near(run("composition([{f:'NaCl',n:.01,w:.1},{f:'H2O',n:0,w:.1}]).input.na"),.05)
+near(solve({cl:1e-8}).ph,6.9783,.0001)
+near(solve({nitrogen:.01,cl:.005}).ph,9.252,.01)
+near(solve({cl:.01,na:.01}).ph,7)
+
+const mineral=run('mineral')
+for(const phase of ['calcite','aragonite']){
+ const p=mineral({ca:.001,cl:.002,na:.002,carbon:.002,phase,model:'Дэвис'})
+ near(p.final[phase],0,1e-7)
+ assert.ok(p.x>0&&p.x<.001)
+ near(p.final.ions.find(i=>i.name==='Ca²⁺').m+p.x,.001,1e-10)
+}
+const dissolved=mineral({ca:0,carbon:0,solid:1e-7,phase:'calcite'})
+near(dissolved.x,-1e-7,1e-12)
+assert.equal(dissolved.remaining,0)
