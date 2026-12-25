@@ -75,3 +75,8 @@ assert.equal(lime(0),0)
 assert.ok(lime(.002)>lime(.008))
 near(solve({gas:.001}).ions.find(i=>i.name==='CO₂*').a,.001*run('K.gas'),1e-10)
 near(solve({ca:.002,ph:8}).charge,0)
+
+run(read('titration.js'))
+near(solve(run("titrationInput('HCl',.01,25,.01,25,'Идеал')")).ph,7)
+near(solve(run("titrationInput('CH3COOH',.1,25,.1,12.5,'Идеал')")).ph,4.745,.01)
+near(run('derivative([[0,1],[1,2],[2,5]])[1][1]'),2)
