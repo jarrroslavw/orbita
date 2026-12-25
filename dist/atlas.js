@@ -40,11 +40,14 @@ function route(){
 let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'').split('?')[0]
 const crystal=h==='cod'||h.startsWith('cod?')
 const cid=h.startsWith('db?')?Number(new URLSearchParams(h.split('?')[1]).get('cid')):0
-if(crystal||cid)h='db'
+const comparing=h==='compare'||h.startsWith('compare?')
+if(comparing)h='compare'
+else if(crystal||cid)h='db'
 else if(!['start','atlas','build','db','table','geometry'].includes(h)&&!Object.hasOwn(topics,k))h='start'
 $('work').classList.remove('waitingCID')
 $('compoundBack').hidden=true
 cod.enter(crystal)
+comparison.enter(comparing)
 if(h==='start'){
 mode='start'
 $('lesson').hidden=$('tools').hidden=$('geometry').hidden=true
@@ -54,24 +57,24 @@ return
 }
 window.orbitaHome(false)
 if(!crystal&&['db','atlas'].includes(h))extendLibrary()
-mode=['table','db','build','atlas','geometry'].includes(h)?h:'lesson'
+mode=['compare','table','db','build','atlas','geometry'].includes(h)?h:'lesson'
 let lesson=mode==='lesson',catalog=mode==='atlas',geometry=mode==='geometry'
 $('lesson').hidden=!lesson;$('tools').hidden=lesson||geometry;$('geometry').hidden=!geometry
 $('work').hidden=!['db','build'].includes(mode);$('work').classList.toggle('editing',mode==='build')
 for(let id of ['db','build','table'])$(id).hidden=mode!==id
 $('gallery').hidden=!catalog
 if(crystal){$('db').hidden=true;requestID++;queryID++}
-let tab=crystal?'crystalTab':lesson?'learn':({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
+let tab=crystal||comparing?'crystalTab':lesson?'learn':({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
 for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab)
 if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2',new URLSearchParams(h.split('?')[1]))
 else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html?v=c3dff2b08f13'}
 else if(catalog)cards()
 else if(mode==='table')inspect(chosen,true)
 else if(cid)openCID(cid)
-else if(!crystal)display(mode==='db'?selected:draft)
+else if(!crystal&&!comparing)display(mode==='db'?selected:draft)
 document.title='Orbita · '+$(tab).textContent
 scrollTo(0,catalog&&restoreAtlas?sv:0);if(catalog)restoreAtlas=false
-let panel=lesson?$('lesson'):geometry?$('geometry'):catalog?$('gallery'):mode==='table'?$('table'):$('work')
+let panel=comparing?$('compare'):lesson?$('lesson'):geometry?$('geometry'):catalog?$('gallery'):mode==='table'?$('table'):$('work')
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)panel.animate([{opacity:.38,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
 
 async function openCID(cid){

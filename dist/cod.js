@@ -34,6 +34,8 @@ const cod=(()=>{
   $('codInfo').textContent=(r[6]?'Локальная модель':'Модель из CIF')+(doi?' · DOI '+doi:'')
   const topic=chemistry.lesson('cod',r[0])
   if(topic)$('codInfo').textContent='COD '+r[0]+' · координаты из CIF с учётом симметрии. Условия измерения в подборке не указаны. '+chemistry.lessons[topic].note+(doi?' · DOI '+doi:'')
+  $('compareCell').hidden=!r[6]
+  $('compareCell').href=comparison.from(r[0])
   $('repeatCell').value=repeat
   $('cellTools').hidden=false
  }
@@ -133,7 +135,7 @@ const cod=(()=>{
   $('codMore').hidden=true
   status('Поиск по индексу COD…')
   if(!worker){
-   worker=new Worker('cod-worker.js?v=8a4128bb603e')
+   worker=new Worker('cod-worker.js?v=d6aeab54daf1')
    worker.onerror=()=>{worker?.terminate();worker=null;status('Ошибка индекса. Повтори поиск.')}
    worker.onmessage=({data:d})=>{
     if(d.failed)return worker.onerror()
@@ -157,7 +159,7 @@ const cod=(()=>{
  function init(){
   $('work').insertAdjacentHTML('afterbegin',`<section id="codPanel" hidden>
    <small>Кристаллы · 533 486 записей</small><h1>Поиск COD</h1>
-   <form id="codForm"><div class="row"><input type="search" id="codQ" maxlength="130" placeholder="Кварц, TiO₂, 9000629" aria-label="Минерал, формула или COD ID"><button class="hot">Найти</button></div>
+   <a href="#compare" class="compareLink">Сравнить кристаллы →</a><form id="codForm"><div class="row"><input type="search" id="codQ" maxlength="130" placeholder="Кварц, TiO₂, 9000629" aria-label="Минерал, формула или COD ID"><button class="hot">Найти</button></div>
    <div id="codQuick"></div>
    <div id="codGrid"><label>Есть элементы<input id="codEls" placeholder="Fe, O"></label><label>Сингония<select id="codSystem"><option value="0">Все</option></select></label>
    <label>Группа<input id="codGroup" placeholder="225 или Fm-3m"></label><label>Год статьи<input id="codYear" type="number" placeholder="Любой"></label></div>
@@ -166,7 +168,7 @@ const cod=(()=>{
    <div id="codStatus" role="status"></div><div id="codList"></div><button id="codMore" hidden>Ещё 40</button>
    <p class="note">Снимок COD от 06.07.2026 · <a href="https://huggingface.co/datasets/LMucko/crystallography-open-database" target="_blank" rel="noopener">Источник</a> · <a id="liveCOD" target="_blank" rel="noopener" href="https://www.crystallography.net/cod/search.html">Поиск на сайте COD ↗</a></p></section>`)
   $('work').querySelector('article').insertAdjacentHTML('afterbegin',`<div id="codView" hidden><a id="saltBack" class="returnLink" href="#salt" hidden>← К опыту «Растворение NaCl»</a><div id="codLinks" hidden><a id="codRecord" target="_blank" rel="noopener">Карточка COD ↗</a><a id="rawCif" target="_blank" rel="noopener">Файл CIF ↗</a></div><p id="codInfo" role="status"></p>
-  <div id="cellTools" hidden><select id="repeatCell" aria-label="Число ячеек"><option value="1">1 × 1 × 1</option><option value="2">2 × 2 × 2</option><option value="3">3 × 3 × 3</option></select><label class="codToggle"><input type="checkbox" id="neighbors" checked> Соседи</label></div></div>`)
+  <div id="cellTools" hidden><a class="compareLink" id="compareCell">Сравнить →</a><select id="repeatCell" aria-label="Число ячеек"><option value="1">1 × 1 × 1</option><option value="2">2 × 2 × 2</option><option value="3">3 × 3 × 3</option></select><label class="codToggle"><input type="checkbox" id="neighbors" checked> Соседи</label></div></div>`)
   sys.slice(1).forEach((s,i)=>$('codSystem').add(new Option(s,i+1)))
   for(const q of ['NaCl','SiO₂','TiO₂','CaCO₃','Алмаз','Сбросить']){
    const b=el('button',q);b.type='button';b.onclick=()=>{$('codForm').reset();$('codQ').value=q==='Сбросить'?'':q;search()};$('codQuick').append(b)
