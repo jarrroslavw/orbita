@@ -96,3 +96,21 @@ Chem.balance=function(input){
  const names=species.map((s,i)=>(coeff[i]>1?coeff[i]:'')+s.display)
  return {coeff,species,split:left.length,text:names.slice(0,left.length).join(' + ')+' → '+names.slice(left.length).join(' + ')}
 }
+
+Chem.units={
+ 'г':['m',1],'кг':['m',1000],'мг':['m',.001],'моль':['n',1],'ммоль':['n',.001],'мкмоль':['n',1e-6],
+ 'л':['V',1],'мл':['V',.001],'мкл':['V',1e-6],'моль/л':['C',1],'М':['C',1],'ммоль/л':['C',.001],
+ 'моль/кг':['b',1],'ммоль/кг':['b',.001],'%':['fraction',.01],'доля':['fraction',1],
+ 'г/мл':['density',1],'кг/м³':['density',.001],'г/моль':['M',1],'кг/моль':['M',1000],
+ 'K':['T',1],'°C':['T',1,273.15],'Па':['P',1],'кПа':['P',1000],'атм':['P',101325],'бар':['P',1e5],
+ 'Дж':['E',1],'кДж':['E',1e3],'эВ':['E',1.602176634e-19],'В':['U',1],'мВ':['U',.001],'Å':['L',1],'пм':['L',.01],'нм':['L',10]
+}
+Chem.convert=(str,to)=>{
+ const m=str.trim().match(/^([+-]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?)\s*(\S+)$/)
+ if(!m||!Object.hasOwn(Chem.units,m[2])||!Object.hasOwn(Chem.units,to))Chem.fail('Проверь значение и обозначение единицы.')
+ const [kind,f,o=0]=Chem.units[m[2]],[target,g,t=0]=Chem.units[to]
+ if(kind!==target)Chem.fail('Размерности различны. Для перехода между величинами нужны дополнительные данные.')
+ const base=Number(m[1].replace(',','.'))*f+o
+ if(!Number.isFinite(base)||(!['U','E'].includes(kind)&&base<0)||(kind==='fraction'&&base>1))Chem.fail('Значение вне физического диапазона.')
+ return (base-t)/g
+}
