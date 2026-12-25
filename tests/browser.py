@@ -166,6 +166,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.locator('.loadNote button').first.click()
     page.wait_for_selector('#compare table')
     print('Structure links, geometry, periodic shells, comparison and recovery OK')
+    page.goto(f'http://127.0.0.1:{server.server_port}/#start')
+    page.click('.engineEntry')
+    page.wait_for_selector('article:has-text("249")')
+    page.click('nav a[href="#balance"]')
+    page.wait_for_selector('article:has-text("11O")')
+    page.click('nav a[href="#units"]')
+    page.wait_for_selector('article:has-text("298")')
     assert not errors, errors
     print('WebGL, journal, catalogue, navigation OK')
     browser.close()
