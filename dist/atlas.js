@@ -1,5 +1,5 @@
 let library=[],facet=0,count=24,sv=0,restoreAtlas=false
-const options=['Все','3D','2D','Кристаллы COD','Лиганды RCSB','PubChem']
+const options=['Все','3D','2D','Кристаллы COD →','Лиганды RCSB','PubChem']
 function ligand(id,s){
 let m=parseMol(s),counts={}
 for(let [n] of m.atoms)counts[sym(n)]=(counts[sym(n)]||0)+1
@@ -40,6 +40,7 @@ function route(){
 let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'')
 const crystal=h==='cod'||h.startsWith('cod?')
 if(crystal)h='db'
+else if(!['start','atlas','build','db','table','geometry'].includes(h)&&!Object.hasOwn(topics,k))h='start'
 cod.enter(crystal)
 if(h==='start'){
 mode='start'
@@ -60,7 +61,7 @@ if(crystal){$('db').hidden=true;requestID++;queryID++}
 let tab=crystal?'crystalTab':lesson?'learn':({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
 for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab)
 if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2')
-else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html'}
+else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html?v=c3dff2b08f13'}
 else if(catalog)cards()
 else if(mode==='table')inspect(chosen,true)
 else if(!crystal)display(mode==='db'?selected:draft)

@@ -47,6 +47,20 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.wait_for_selector('#table')
     page.click('#brand')
     page.wait_for_selector('#portals')
+    # Reproduce a browser that still has the previous unversioned navigation script.
+    page.route('**/atlas.js', lambda route: route.fulfill(
+        content_type='application/javascript',body='throw Error("Unversioned atlas.js loaded")'))
+    page.goto(f'http://127.0.0.1:{server.server_port}/?revisit=1#cod')
+    page.wait_for_selector('#cellTools')
+    assert page.inner_text('#top a.current') == 'Кристаллы'
+    assert page.is_hidden('#lesson')
+    page.click('#atlas')
+    page.get_by_role('button',name='Кристаллы COD').click()
+    page.wait_for_selector('#cellTools')
+    assert page.url.endswith('#cod')
+    page.reload()
+    page.wait_for_selector('#cellTools')
+    assert page.is_hidden('#lesson') and page.is_visible('#codPanel')
     assert not errors, errors
     print('WebGL, journal, catalogue, navigation OK')
     browser.close()

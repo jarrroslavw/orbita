@@ -2,7 +2,7 @@ let webgl=null
 async function initGPU(){
 let surface=el('canvas');surface.id='gl';surface.setAttribute('aria-hidden','true')
 try{
-const T=await import('./three.js')
+const T=await import('./three.js?v=3e690ac7d180')
 const render=new T.WebGLRenderer({canvas:surface,alpha:true,antialias:true,powerPreference:'low-power'})
 const world=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,10000)
 camera.position.z=5000

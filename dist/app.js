@@ -132,7 +132,7 @@ let gpu,gl,requested=false
 function draw(){
 if(!requested){
  requested=true
- import('./practice.js').then(m=>{gpu=m.createPractice(scene,clouds,()=>dirty=true);dirty=true}).catch(()=>{scene.dataset.renderer='canvas'})
+ import('./practice.js?v=23e9cbb97797').then(m=>{gpu=m.createPractice(scene,clouds,()=>dirty=true);dirty=true}).catch(()=>{scene.dataset.renderer='canvas'})
 }
 width=scene.clientWidth;height=scene.clientHeight
 let d=min(devicePixelRatio,2)

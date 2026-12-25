@@ -1,4 +1,4 @@
-import * as T from './three.js'
+import * as T from './three.js?v=3e690ac7d180'
 
 // World units and camera angles match the 2D annotations in app.js.
 export function createPractice(scene,samples,redraw){

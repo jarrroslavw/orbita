@@ -40,6 +40,8 @@ def validate(folder=DIST):
 
 
 if __name__ == '__main__':
+    from assets import update
+    update(check=True)
     validate()
     for name in ('elements','ligands','crystals'):
         rows = json.loads((DIST / (name+'.json')).read_bytes())

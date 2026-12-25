@@ -126,7 +126,7 @@ const cod=(()=>{
   $('codMore').hidden=true
   status('Поиск по индексу COD…')
   if(!worker){
-   worker=new Worker('cod-worker.js')
+   worker=new Worker('cod-worker.js?v=8a4128bb603e')
    worker.onerror=()=>{worker?.terminate();worker=null;status('Ошибка индекса. Повтори поиск.')}
    worker.onmessage=({data:d})=>{
     if(d.failed)return worker.onerror()
