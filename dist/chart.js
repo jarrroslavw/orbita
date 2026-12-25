@@ -15,7 +15,7 @@ function graph(out,xName,names,rows,inspect=()=>{},start=0){
   const index=+range.value,row=rows[index],log=q('.log input').checked
   const yval=v=>v==null?null:log?(v>0?Math.log10(v):null):v
   const values=rows.flatMap(r=>r.slice(1).map((v,i)=>checks[i].checked?yval(v):null)).filter(Number.isFinite)
-  const min=values.length?Math.min(...values):0,max=values.length?Math.max(...values):1
+  const min=values.length?Math.min(0,...values):0,max=values.length?Math.max(...values):1
   const X=j=>80+560*j/(rows.length-1),Y=y=>260-210*(y-min)/(max-min||1)
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 385" width="680" height="385" role="img" aria-label="'+esc(xName+' · '+names.join(', '))+'" font-family="Arial" font-size="17" fill="#c6d6ee"><rect width="100%" height="100%" fill="#0b121e"/>'
   for(let k=0;k<=4;k++){
