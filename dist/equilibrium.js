@@ -58,13 +58,13 @@ function solve(input){
    if(s.charge>0)lo=s.ph
    else hi=s.ph
   }
-  if(Math.abs(s.strength-I)<=1e-11*Math.max(I,1e-7)){
+  if(!input.model||input.model===models[0]||Math.abs(s.strength-I)<=1e-11*Math.max(I,1e-7)){
    if(Math.abs(s.charge)>1e-8*s.total||s.residual>1e-8)break
    if(input.model===models[2]&&s.strength>.001)throw Error('Для предельного закона выбери I ≤ 0,001 моль/кг.')
    if(input.model===models[1]&&s.strength>.1)throw Error('В лаборатории уравнение Дэвиса ограничено I ≤ 0,1 моль/кг.')
    return {...s,iteration}
   }
-  I=(I+s.strength)/2
+  I=iteration<12?s.strength:(I+s.strength)/2
  }
  throw Error('Нет сходимости. Проверь концентрации и условия.')
 }

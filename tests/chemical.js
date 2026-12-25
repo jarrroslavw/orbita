@@ -80,3 +80,11 @@ run(read('titration.js'))
 near(solve(run("titrationInput('HCl',.01,25,.01,25,'Идеал')")).ph,7)
 near(solve(run("titrationInput('CH3COOH',.1,25,.1,12.5,'Идеал')")).ph,4.745,.01)
 near(run('derivative([[0,1],[1,2],[2,5]])[1][1]'),2)
+run(read('complexes.js'))
+const bind=run('binding')
+for(const [n,beta] of [[4,1.7e13],[1,890],[1,10**10.69]]){
+ const q=bind(.001,.01,n,beta,.2,1e-6)
+ near(q.free+q.protonated+n*q.bound,.01,1e-11)
+ near(q.metal+q.solid+q.bound,.001,1e-11)
+}
+near(bind(.001,0,1,890,1).bound,0)

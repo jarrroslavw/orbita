@@ -190,6 +190,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.wait_for_selector('.plot svg')
     page.click('nav a[href="#solid"]')
     page.wait_for_selector('article:has-text("Пересыщение")')
+    page.click('nav a[href="#carbon"]')
+    page.wait_for_selector('article:has-text("Кальцит")')
+    page.select_option('[name=mode]','Открытая по CO₂')
+    page.wait_for_selector('article:has-text("pCO₂")')
+    page.click('nav a[href="#titrate"]')
+    page.wait_for_selector('#trace svg')
+    page.click('#trace .point button')
+    assert page.input_value('#trace [type=range]')=='1'
+    page.click('nav a[href="#complexes"]')
+    page.wait_for_selector('article:has-text("Только Cu")')
+    page.select_option('[name=system]','Ca²⁺ + ЭДТА')
+    page.wait_for_selector('article:has-text("Harvey")')
     assert not errors, errors
     print('WebGL, journal, catalogue, navigation OK')
     browser.close()

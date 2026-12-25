@@ -23,7 +23,7 @@ function composition(actions){
 let actions=[{f:'H2O',n:0,w:.1}],activeWorker,lastExperiment
 function runBatch(cases,show){
  activeWorker?.terminate()
- const w=activeWorker=new Worker('aq-worker.js?v=de91419b3f4d')
+ const w=activeWorker=new Worker('aq-worker.js?v=049d498f60a4')
  const target=$('article')
  target.textContent='Расчёт…'
  function finish({error,results}){
