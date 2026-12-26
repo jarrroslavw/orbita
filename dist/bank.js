@@ -47,7 +47,7 @@ function reactionCard(row,index,personal){
  return '<div class="reaction"><small>'+esc(known?(row.phase||'Водные формы'):'Своя реакция')+'</small><h3>'+esc(row.eq)+'</h3>'+
  '<strong>'+(value===null?'Константа не задана':'lg K = '+num(value,10)+' · '+num(row.temp??298.15)+' K')+'</strong><p>'+detail+' '+source+'</p>'+calculator+describeReaction(row)+
  '<div class="line">'+(row.phase==='Calcite'||row.phase==='Aragonite'?'<a href="#carbon?phase='+encodeURIComponent(row.phase==='Calcite'?'Кальцит':'Арагонит')+'">Карбонатный опыт · aq-1 →</a>':'')+(known?'':'<a href="#balance?eq='+encodeURIComponent(row.plain)+'">Стехиометрия →</a>')+
- '<button data-row="'+index+'">'+(personal?'Убрать из набора':'В мой набор')+'</button></div></div>'
+ '<button data-row="'+index+'">'+(personal?'Убрать из набора':'В мой набор')+'</button>'+(personal?'':'<button data-use="'+index+'">В систему →</button>')+'</div></div>'
 }
 function searchable(x){
  return x.toLowerCase().replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]/g,s=>(s.endsWith('⁺')?'+':'-')+[...s.slice(0,-1)].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')).replaceAll('−','-')
@@ -115,7 +115,7 @@ function openBank(active,params){
    count='Найдено '+matches.length+' из '+entries.length
   }
   info.innerHTML=(unavailable?'<p class="error">Банк недоступен. <button id="retry">Повторить</button></p>':'')+'<h2>'+count+'</h2>'
-  if(personal&&matches.length)info.insertAdjacentHTML('beforeend','<div id="networkReport">'+networkReport(matches)+'</div>')
+  if(personal&&matches.length)info.insertAdjacentHTML('beforeend','<a href="#system">Собрать систему →</a><div id="networkReport">'+networkReport(matches)+'</div>')
   if(!personal&&entries.length)info.insertAdjacentHTML('beforeend','<p>Проверку состава и заряда прошли '+entries.filter(r=>r.valid).length+' из '+entries.length+'. Для совместного расчёта проверь набор.</p>')
   if(unavailable)$('#retry').onclick=route
   output.innerHTML=matches.slice(0,shown).map((r,i)=>r?reactionCard(r,i,personal):'<p>Запись '+esc(collection[i])+(unavailable?' недоступна.':' загружается…')+'</p>').join('')
@@ -135,6 +135,12 @@ function openBank(active,params){
  }
  $('#more').onclick=()=>{shown+=20;render()}
  output.onclick=e=>{
+  if(e.target.dataset.use!=null){
+   const item=matches[+e.target.dataset.use]
+   add([item.id])
+   if(collection.includes(item.id))location.hash='system'
+   return
+  }
   if(e.target.dataset.row==null)return
   const i=+e.target.dataset.row
   if(personal)save(collection.filter((_,j)=>i!==j))

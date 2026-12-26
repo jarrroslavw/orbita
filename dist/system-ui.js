@@ -1,0 +1,131 @@
+'use strict'
+const examples31={
+ phosphate:{label:'Дигидрофосфат натрия',file:'minteq.v4',lines:[534,4256,4264,4272],feed:{'Na+':.01,'H2PO4-':.01}},
+ ammonia:{label:'Аммиачный буфер',file:'minteq.v4',lines:[534,3416],feed:{NH3:.01,'NH4+':.01,'Cl-':.01}},
+ silver:{label:'Амминные комплексы серебра',file:'minteq.v4',lines:[534,3416,3424,3432],feed:{NH3:.01,'Ag+':.001,'NO3-':.001}}
+}
+function presentSolution(r,reactions){
+ const labels=r.particles.map(s=>s.id)
+ const ph=labels.indexOf('H+(aq)')
+ const linear=row=>row.map((v,i)=>v?num(v)+' × '+labels[i]:'').filter(Boolean).join(' + ')
+ return '<small>1 кг воды · '+num(reactions[0].temp)+' K</small><h2>'+(ph<0?'Равновесный состав':'pH '+num(-r.a[ph],8))+'</h2>'+
+ table(['Частица','моль','lg a'],labels.map((s,i)=>[s,num(r.n[i],8),num(r.a[i],8)]))+
+ '<p>Итераций Ньютона · '+r.iterations+'. Оценка по отношению диагоналей QR · '+num(r.ratio)+'.</p>'+
+ table(['Невязка','Максимум'],[['Баланс',num(r.mass)],['Заряд',num(r.charge)],['lg Q − lg K',num(r.action)]])+
+ '<details><summary>Уравнения и источники</summary><p>Σ νᵢ lg aᵢ = lg K. Балансы приведены для количеств в моль.</p>'+
+ table(['Реакция','lg K','Источник'],reactions.map(v=>[v.eq,num(v.k,10),v.source]))+
+ table(['Сохраняемая сумма','Итого'],r.B.map((v,i)=>[linear(v),num(r.total[i],9)]))+'</details>'
+}
+async function systemScreen(params){
+ const root=$('#surface')
+ root.innerHTML='<section><h2>Система</h2><label>Исходные реакции<select id="recipe"><option value="mine">Мои реакции</option>'+
+ Object.entries(examples31).map(([id,e])=>'<option value="'+id+'">'+e.label+'</option>').join('')+
+ '</select></label><label>Подбор<select id="selection"><option value="manual">Ручной</option><option value="guided">С подтверждением</option><option value="auto">Автоматический</option></select></label>'+
+ '<p>Подбор предлагает автопротолиз и известные ступени протонирования аммиака, карбоната и фосфата в той же базе. Список ограничен. Проверь полноту модели.</p><div id="pick"></div>'+
+ '<a href="#mine">Изменить набор →</a></section><article><div id="settings"></div><div role="status" id="answer">Загрузка…</div></article>'
+ const output=$('#answer'),settings=$('#settings'),pick=$('#pick')
+ const fail=e=>{output.textContent=e.message}
+ let entries=[],chosen=[],particles=[],worker
+ try{entries=await readBank()}catch{pick.textContent='Не удалось загрузить банк.'}
+ if(!output.isConnected)return
+ const byId=new Map(entries.map(r=>[r.id,r]))
+ const recipe=$('#recipe'),selection=$('#selection')
+ if(Object.hasOwn(examples31,params.get('example')))recipe.value=params.get('example')
+ function stop(){
+  worker?.terminate();worker=null;output.textContent=''
+ }
+ function build(){
+  stop();settings.replaceChildren();pick.replaceChildren()
+  try{
+   const sample=examples31[recipe.value]
+   let rows
+   if(sample)rows=sample.lines.map(i=>byId.get(sample.file+':'+i))
+   else{
+    const set=JSON.parse(localStorage.getItem(shelfKey)||'null')
+    if(!set?.rows?.length)throw Error('Добавь реакции из банка или выбери пример.')
+    if(set.revision!==bankRevision||set.format!=='orbita-reactions/1')throw Error('Проверь версию набора.')
+    rows=set.rows.map(item=>typeof item==='string'?byId.get(item):customReaction(item))
+   }
+   if(rows.some(r=>!r))throw Error('Нет записи банка. Проверь подключение и открой раздел ещё раз.')
+   if(rows.length>100)throw Error('Для расчёта выбери набор до 100 реакций.')
+   const base=rows.length
+   if(selection.value!=='manual'){
+    const file=rows.find(r=>r.file)?.file||'phreeqc'
+    const forms=rows.flatMap(r=>Reactions.inspect(r).reaction?.parts.map(p=>p.s.formula)||[])
+    const choices=file==='phreeqc'?[212,309,[235,242],[337,343,349]]:file==='minteq.v4'?[534,3416,[4600,4608],[4256,4264,4272]]:[6437]
+    const extra=[choices[0]]
+    if(choices.length>1){
+     if(forms.some(s=>['NH3','NH4+'].includes(s)))extra.push(choices[1])
+     if(forms.some(s=>['CO3-2','HCO3-','CO2','H2CO3'].includes(s)))extra.push(...choices[2])
+     if(forms.some(s=>s.includes('PO4')))extra.push(...choices[3])
+    }
+    for(const i of extra){
+     const r=byId.get(file+':'+i)
+     if(r&&!rows.includes(r))rows.push(r)
+    }
+   }
+   chosen=rows.map((row,i)=>{
+    const {reaction,error}=Reactions.inspect(row)
+    const line=document.createElement('div')
+    line.innerHTML='<label class="choice"><input type="checkbox" '+(error?'disabled':i<base||selection.value==='auto'?'checked':'')+'><span>'+esc(row.eq)+'</span></label><small>'+esc(error||((i>=base?'Подбор · ':'')+(row.id||'Своя')+' · lg K '+num(reaction.k,9)))+'</small>'+
+      (error?'':'<button type="button" class="turn">Развернуть</button>')
+    pick.append(line)
+    const entry={line,reaction}
+    if(!error)line.querySelector('button').onclick=()=>{
+     entry.reaction=Reactions.reverse(entry.reaction)
+     line.querySelector('span').textContent=entry.reaction.eq
+     line.querySelector('small').textContent=(row.id||'Своя')+' · lg K '+num(entry.reaction.k,9)
+     configure()
+    }
+    return entry
+   })
+   configure()
+  }catch(e){fail(e)}
+ }
+ function selected(){return chosen.filter(x=>x.line.querySelector('input').checked).map(x=>x.reaction)}
+ function configure(){
+  stop()
+  const old=Object.fromEntries([...settings.querySelectorAll('[data-id]')].map(e=>[e.dataset.id,e.value]))
+  settings.replaceChildren()
+  try{
+   const sample=examples31[recipe.value],net=checkNetwork(selected())
+   particles=net.species.filter(s=>s.phase!=='l')
+   const spectators=Object.entries(sample?.feed||{}).filter(([f])=>!particles.some(s=>s.formula===f))
+   settings.innerHTML='<h2>Начальные количества</h2><p>Идеальный раствор. 1 кг воды, a(H₂O) = 1. Ввод в моль до перераспределения. Учитываются только отмеченные равновесия.</p>'+
+    '<p>'+esc(net.warnings.join(' '))+'</p><div class="amountGrid">'+particles.map(s=>'<label>'+esc(s.id)+'<input data-id="'+esc(s.id)+'" value="'+esc(old[s.id]??sample?.feed[s.formula]??0)+'"></label>').join('')+'</div>'+
+    field('inert','Инертные ионы, моль · пример Na+ 0.01; Cl- 0.01',spectators.map(([f,v])=>f+' '+v).join('; '))+
+    '<div id="physics"></div><button id="solveSystem">Рассчитать систему</button>'
+   $('#solveSystem').onclick=calculateSystem
+  }catch(e){fail(e)}
+ }
+ function calculateSystem(){
+  stop()
+  try{
+   const reactions=checkNetwork(selected()).independent
+   const feed=Object.fromEntries([...settings.querySelectorAll('[data-id]')].map(e=>[e.dataset.id,number(e.value,0,100)]))
+   const spectators=[]
+   for(const token of $('[name=inert]').value.split(';').filter(s=>s.trim())){
+    const fields=token.trim().split(/\s+/)
+    if(fields.length!==2)throw Error('Для каждого иона укажи формулу и количество через пробел.')
+    const s=Species.get(fields[0])
+    if(!s.z||s.phase!=='aq'||Object.hasOwn(feed,s.id))throw Error('Укажи уникальные инертные ионы вне системы реакций.')
+    feed[s.id]=number(fields[1],1e-20,100);spectators.push(s)
+   }
+   const all=[...particles,...spectators]
+   const charge=all.reduce((a,s)=>a+s.z*feed[s.id],0)
+   if(Math.abs(charge)>1e-10*all.reduce((a,s)=>a+Math.abs(s.z)*feed[s.id],0))throw Error('Начальный заряд '+num(charge)+' моль. Добавь противоионы.')
+   const w=activeWorker=worker=new Worker('system-worker.js?v=723231a5559c')
+   output.textContent='Расчёт…'
+   w.onerror=()=>{w.terminate();output.textContent='Не удалось запустить решатель.'}
+   w.onmessage=({data})=>{
+    w.terminate()
+    if(w!==worker||!output.isConnected)return
+    if(data.error)output.textContent=data.error
+    else output.innerHTML=presentSolution(data.result,reactions)
+   }
+   w.postMessage({reactions,feed,options:{spectators}})
+  }catch(e){fail(e)}
+ }
+ recipe.onchange=()=>{history.replaceState(null,'','#system?example='+recipe.value);build()}
+ selection.onchange=build;pick.onchange=configure;settings.oninput=stop;build()
+}

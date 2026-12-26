@@ -4,13 +4,13 @@ const labGroups=[
   ['h2','Связь в H₂'],['atom','Орбитали'],['hybrid','Гибридизация'],['salt','Растворение NaCl'],
   ['complex','Аквакомплекс'],['cell','Элемент Даниэля'],['rate','Кинетика']]},
  {title:'Растворы',art:1,tone:'255 133 76',keys:['vessel','acids','titrate','graph']},
- {title:'Равновесия и константы',art:7,tone:'246 107 108',keys:['bank','mine','constants']},
+ {title:'Равновесия и константы',art:7,tone:'246 107 108',keys:['bank','mine','system','constants']},
  {title:'Осадки и комплексы',art:4,tone:'176 146 255',keys:['solid','carbon','complexes']},
  {title:'Состав веществ',art:5,tone:'245 192 101',keys:['formula','passport','units']},
  {title:'Реакции и энергия',art:6,tone:'94 216 192',keys:['balance','network','thermo']}
 ]
 function renderLabHome(){
- const names={vessel:'Сосуд',bank:'Банк равновесий',mine:'Мои реакции',constants:'Константы aq-1',formula:'Разбор формулы',balance:'Баланс реакций'}
+ const names={system:'Решатель',vessel:'Сосуд',bank:'Банк равновесий',mine:'Мои реакции',constants:'Константы aq-1',formula:'Разбор формулы',balance:'Баланс реакций'}
  $('#labTiles').innerHTML=labGroups.map(g=>{
   const items=g.lessons||g.keys.map(k=>[k,names[k]||pages[k][0]])
   const href=id=>(g.lessons?'./#':'#')+id

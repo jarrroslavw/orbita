@@ -12,7 +12,7 @@ const Species=(()=>{
  const solids={Calcite:['Кальцит',9000095],Aragonite:['Арагонит',9000226],Halite:['Галит',9008678]}
  function get(input,phase='',mineral=''){
   let f=input.trim().replace(/:([0-9]*H2O)$/,'·$1').replace(/\(aq\)$/,'')
-  if(!phase)phase=f.match(/\((s|l|g)\)$/)?.[1]||((f==='H2O')?'l':'aq')
+  if(!phase)phase=f.match(/\((s|l|g)\)$/)?.[1]||((f==='H2O'||f==='H₂O')?'l':'aq')
   f=f.replace(/\((s|l|g)\)$/,'').replace(/([+-])(\d+)$/,'^$2$1')
   if(f==='e-')throw Error('Для электрона нужен редокс-баланс.')
   if(/^[A-Z][a-z]?\d+[+-]$/.test(f))f=f.slice(0,-1)+'^'+f.slice(-1)
