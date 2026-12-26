@@ -55,17 +55,17 @@ function searchable(x){
 function openBank(active,params){
  const personal=active==='mine',surface=$('#surface')
  surface.innerHTML='<section>'+(personal?
- '<h2>Своя реакция</h2><form id="newReaction">'+field('eq','Схема без коэффициентов','CaCO3(s) ⇌ Ca^2+(aq) + CO3^2-(aq)')+
- field('log','lg K (необязательно)','')+field('temp','Температура, K','298.15')+
+ '<h2>Мои реакции</h2><label>Найти в банке<input id="quickBank" type="search" placeholder="Формула, ион или фаза"></label><div id="quickHits"></div><hr><form id="newReaction">'+field('eq','Своя схема без коэффициентов','')+
+ field('log','lg K (необязательно)','')+'<div id="constantFields" hidden>'+field('temp','Температура, K','298.15')+
  '<label>Стандарт константы<select name="standard"><option value="unknown">Не указан</option><option value="thermo">Активности · 1 моль/кг, газ 1 атм</option><option value="conditional">Условная концентрационная</option></select></label>'+
  field('conditions','Фаза, среда и стандартное состояние','')+field('source','Источник или обоснование','')+
- '<p>Разделяй вещества пробелами вокруг +. Заряд записывай как Fe^3+. Можно указать (aq), (s), (l), (g). Значение lg K относится к показанным ниже минимальным коэффициентам.</p><div id="preview"></div><button>Добавить в набор</button></form>'+
+ '</div><details><summary>Как записать реакцию</summary><p>Разделяй вещества пробелами вокруг +. Заряд записывай как Fe^3+. Можно указать (aq), (s), (l), (g). Значение lg K относится к показанным ниже минимальным коэффициентам.</p></details><div id="preview" role="status"></div><button>Добавить в набор</button></form>'+
  '<hr><button id="exportSet">Скачать набор JSON</button><label>Добавить из файла<input type="file" id="importSet" accept=".json"></label><p>Набор хранится в этом браузере. Импорт добавляет записи без повторов. Собственные значения не изменяют модель aq-1.</p>':
  '<h2>Поиск</h2>'+field('search','Формула, ион или фаза',params.get('q')||'')+
  field('file','База','Все',['Все','phreeqc','minteq.v4','llnl'])+field('kind','Тип','Все',['Все','Водные формы','Фазы'])+
  '<div class="line">'+['Кальцит','AgCl','Cu+2','NH4+'].map(q=>'<button data-example="'+q+'">'+q+'</button>').join('')+'</div>'+
  '<p>В обозначениях PHREEQC Ca+2 означает Ca²⁺. Поиск по фрагменту формулы. Фазы можно искать по английским названиям.</p>')+
- '<p>lg K относится к реакции слева направо. Перед сравнением проверь уравнение и стандартные состояния. Для справочных записей при 25 °C температурная формула имеет приоритет над log_k. Наборы данных могут расходиться.</p><a href="#mine">Мои реакции →</a><p role="status" id="bankStatus"></p></section>'+
+ '<details><summary>Константы и условия</summary><p>lg K относится к реакции слева направо. Перед сравнением проверь уравнение и стандартные состояния. Для справочных записей при 25 °C температурная формула имеет приоритет над log_k. Наборы данных могут расходиться.</p></details>'+(personal?'':'<a href="#mine">Мои реакции →</a>')+'<p role="status" id="bankStatus"></p></section>'+
  '<article><div id="bankInfo"></div><div id="bankRows"></div><button id="more" hidden>Ещё 20</button></article>'
  const output=$('#bankRows'),info=$('#bankInfo'),status=$('#bankStatus')
  let entries=[],matches=[],shown=20,unavailable=false,collection=[]
@@ -105,6 +105,7 @@ function openBank(active,params){
   if(personal){
    const byId=new Map(entries.map(r=>[r.id,r]))
    matches=collection.map(item=>typeof item==='string'?byId.get(item):customReaction(item))
+   $('#quickBank').oninput?.()
    count='В наборе · '+matches.length
   }else{
    const aliases=new Map([['кальцит','calcite'],['арагонит','aragonite'],['гипс','gypsum'],['галит','halite'],['флюорит','fluorite']])
@@ -148,7 +149,32 @@ function openBank(active,params){
  }
  if(personal){
   const form=$('#newReaction')
+  const search=$('#quickBank'),hits=$('#quickHits')
+  search.oninput=()=>{
+   const q=searchable(search.value.trim())
+   hits.replaceChildren()
+   if(!q)return
+   if(unavailable||!entries.length){hits.textContent=unavailable?'Банк недоступен.':'Загрузка…';return}
+   const found=entries.filter(r=>searchable(r.phase+' '+r.eq).includes(q))
+   if(!found.length)hits.textContent='Совпадений нет'
+   for(const r of found.slice(0,6)){
+    const b=document.createElement('button')
+    b.disabled=collection.includes(r.id)
+    b.textContent=(b.disabled?'✓ ':'+ ')+r.eq+' · '+r.id+' · lg K '+num(r.analytic??r.log,8)
+    b.onclick=()=>add([r.id])
+    hits.append(b)
+   }
+   if(found.length>6){
+    const link=document.createElement('a')
+    link.href='#bank?q='+encodeURIComponent(search.value.trim())
+    link.textContent='Все результаты · '+found.length
+    hits.append(link)
+   }
+  }
+  form.elements.eq.placeholder='H2 + O2 → H2O'
   function preview(){
+   $('#constantFields').hidden=!form.elements.log.value.trim()
+   if(!form.elements.eq.value.trim()){$('#preview').textContent='';return}
    try{
     const r=customReaction(Object.fromEntries(new FormData(form)))
     $('#preview').textContent=r.eq

@@ -1,7 +1,7 @@
 const canvas=document.querySelector('#viewport canvas'),ctx=canvas.getContext('2d')
 let angle=.32,tilt=-.23,zoom=1,spin=false,labels=false,picked=[],drag,positions=[],queued=false
 const palette=z=>({1:'#e1e8fe',6:'#778399',7:'#447aff',8:'#f84a40',16:'#ebbc3a',17:'#4ac46a'})[z]||'#'+(E(z)?.[4]||'88aacc')
-let instrument,environment
+let instrument,environment,focusPanel
 function display(p,keep=false){
 $('work').classList.remove('waitingCID')
 chemistry.back($('compoundBack'),mode==='db'&&!p.source&&chemistry.lesson('cid',p.CID))
@@ -35,6 +35,10 @@ if(!edit){
   $('recordLinks').append(a);$('recordLinks').hidden=false
  }
 }
+const focus=$('moleculeFocus')
+focus.hidden=edit||!!p.cell||!a.length
+focusPanel=focus.hidden?null:moleculeFocus(focus,p)
+if(focusPanel&&focus.open)focusPanel.center(0)
 $('ruler').hidden=edit||p.dim!==3
 $('coord').hidden=!p.raw
 environment=p.raw?coordination($('coord'),p.raw):null
@@ -148,6 +152,7 @@ return}
 if(mode==='build'&&d.bar){
 let {i,j}=d.bar,b=draft.bonds.find(([a,c])=>a===i&&c===j)
 if(b){change(()=>{b[2]=b[2]%3+1;picked=[i,j];$('notice').textContent='Кратность связи · '+b[2];check(i);check(j)});return}}
+focusPanel?.center(d.i)
 if(instrument)return instrument.pick(d.i)
 if(d.i==null)picked=[];else if(picked.includes(d.i))picked=picked.filter(i=>i!==d.i);else picked=[...picked.slice(-1),d.i]
 selection()}
@@ -158,4 +163,4 @@ canvas.onwheel=e=>{if(e.ctrlKey)return;e.preventDefault();resize(e.deltaY<0?1.1:
 $('less').onclick=()=>resize(.8);$('more').onclick=()=>resize(1.25);$('home').onclick=reset
 $('spin').onclick=()=>{spin=!spin;$('spin').classList.toggle('on',spin);invalidate()}
 $('labels').onclick=()=>{labels=!labels;$('labels').classList.toggle('on',labels);invalidate()}
-onresize=()=>{invalidate();environment?.draw()}
+onresize=()=>{invalidate();environment?.draw();focusPanel?.draw()}

@@ -46,3 +46,6 @@
 #virtualStatus{color:#ffbe94}
 #surface button:disabled{opacity:.55;cursor:default}
 @media(max-width:480px){.glass p{font-size:12px}.glass strong{font-size:17px}}
+
+#quickHits button{display:block;width:100%;margin:4px 0;text-align:left;background:#182941;color:#c5e1ff;overflow-wrap:anywhere}
+#quickHits button:hover{background:#24426a}

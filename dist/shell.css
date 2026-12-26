@@ -137,3 +137,8 @@
 #top #atlasMenu a{padding:12px 15px;border-radius:13px;font-size:15px}
 @media(max-width:760px){#top nav{grid-template-columns:repeat(2,minmax(0,1fr))}#atlasMenu{left:auto;right:0}}
 @media(prefers-reduced-motion:no-preference){#atlasMenu:not([hidden]){animation:atlasIn .16s ease-out}@keyframes atlasIn{from{opacity:0;transform:translateY(-7px)}}}
+
+#tools #moleculeFocus summary{color:#ffd2b8;font-size:17px}
+#moleculeFocus .angles{line-height:2;font-variant-numeric:tabular-nums;color:#9ad5ff}
+#moleculeFocus .sphere canvas{height:clamp(210px,25vw,320px);width:min(100%,315px)}
+#moleculeFocus .rowTools{flex-wrap:wrap}
