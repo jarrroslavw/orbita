@@ -18,18 +18,33 @@ function glass(v,i){
  '<strong>'+num(v.ml)+' мл</strong><br>pH '+num(v.ph,6)+'<p>AgCl · '+mg(v.solid)+' мг<br>На фильтре · '+mg(v.filter)+' мг</p></div>'
 }
 function virtualReport(history){
- const {pair}=history.at(-1)
- return '<div class="glassPair">'+pair.map(glass).join('')+'</div>'+
+ const {pair,action}=history.at(-1)
+ const balance=['Ag+','Cl-'].map((f,i)=>{
+  const entered=history.slice(1).reduce((n,{action:a})=>n+(a.op==='add'&&VirtualLab.stocks[a.f].includes(f)?a.ml*a.c:0),0)
+  const recovered=pair.reduce((n,v)=>n+v.filter+v.result.particles.reduce((sum,s,j)=>sum+(s.atoms[i?'Cl':'Ag']||0)*v.result.n[j]*v.ml,0),0)
+  return [i?'Cl':'Ag',num(entered,8),num(recovered,8),num(Math.abs(recovered-entered),3)]
+ })
+ let explanation=''
+ if(action){
+  const before=history.at(-2).pair[action.at],now=pair[action.at]
+  if(action.op==='filter')explanation='Осадок перешёл на фильтр. Растворённое серебро осталось в стакане.'
+  else if(action.op==='pour')explanation='В другой стакан перешли только растворённые формы. Оба раствора пересчитаны.'
+  else if(now.solid>before.solid+1e-10)explanation=(action.f==='HNO3'&&now.total.NH3?'Кислота протонирует NH₃, доля серебра в амминных комплексах уменьшается. ':'')+'Часть Ag⁺ и Cl⁻ образовала твёрдый AgCl.'
+  else if(now.solid<before.solid-1e-10)explanation=(action.f==='NH3'?'Аммиак связывает Ag⁺ в комплексы. ':'')+'Часть AgCl перешла в раствор.'
+ }
+
+ return '<div class="glassPair">'+pair.map(glass).join('')+'</div><p class="outcome">'+explanation+'</p>'+
  '<p>Высота жидкости отражает объём. Цвет и слой осадка условны. Показано равновесие после каждого шага, без кинетики.</p>'+
  '<h2>Ход опыта</h2>'+table(['Шаг','pH A / B','AgCl, ммоль A / B'],history.map(({pair,action},i)=>[
   i?i+'. '+describeStep(action):'Вода',pair.map(v=>num(v.ph)).join(' / '),pair.map(v=>num(v.solid)).join(' / ')]))+
+ '<details><summary>Баланс Ag и Cl · ммоль</summary><p>Учтены оба раствора, осадки и фильтры.</p>'+table(['Элемент','Введено','Найдено','Разница'],balance)+'</details>'+
  pair.map((v,i)=>'<details><summary>Стакан '+(i?'B':'A')+' · состав и константы</summary><p>Масса воды '+num(v.ml)+' г. I = '+num(v.result.I)+' моль/кг. SI AgCl = '+num(v.result.phases[0]?.si)+'.</p>'+
  table(['Частица','ммоль','lg a'],v.result.particles.map((s,j)=>[s.id,num(v.result.n[j]*v.ml,7),num(v.result.a[j])]))+
  table(['Запись','Реакция','lg K'],v.result.adjusted.map(r=>[r.id,r.eq,num(r.k,8)]))+'</details>').join('')+
  '<p>25 °C · Дэвис · 1 мл ≈ 1 г воды, объёмы аддитивны. Активность воды и чистого AgCl равна 1. Учтены только перечисленные формы. Оксид серебра, летучесть NH₃ и обмен с воздухом исключены.</p>'+
  '<a href="https://github.com/usgs-coupled/phreeqc3/blob/'+bankRevision+'/database/minteq.v4.dat" target="_blank" rel="noopener">MINTEQ v4 · исходные константы ↗</a>'
 }
-pages.virtual=['Виртуальная лаборатория',params=>{
+pages.virtual=['Виртуальная лаборатория',(params,steps)=>{
  const root=$('#surface')
  root.innerHTML='<section><small>AgCl · 25 °C</small><h2>Виртуальная лаборатория</h2>'+
  '<p>В каждом стакане по 20 мл воды. Смешай AgNO₃ и NaCl. Что произойдёт с осадком в избытке аммиака и после подкисления?</p>'+
@@ -54,7 +69,10 @@ pages.virtual=['Виртуальная лаборатория',params=>{
  function draw(){
   view.innerHTML=virtualReport(history)
   $('#projectLink').hidden=true
-  status.textContent=history.length>1?'Выполнено · '+describeStep(history.at(-1).action):'Готово к опыту'
+  $('#projectStatus').textContent=''
+  const {action,pair}=history.at(-1)
+  const v=action&&pair[action.at]
+  status.textContent=action?describeStep(action)+' · pH '+num(v.ph)+' · AgCl '+num(v.solid)+' ммоль':'Готово к опыту'
   refresh()
  }
  function compute(worker,v){
@@ -66,6 +84,7 @@ pages.virtual=['Виртуальная лаборатория',params=>{
  }
  async function perform(steps,reset=false){
   if(busy)return
+  const focused=document.activeElement
   busy=true;refresh()
   status.textContent='Расчёт…'
   if(!history.length)view.textContent='Расчёт…'
@@ -90,7 +109,13 @@ pages.virtual=['Виртуальная лаборатория',params=>{
   }catch(e){
    status.textContent=e.message
    if(!history.length)view.textContent='Опыт недоступен. Проверь данные и нажми «Сначала».'
-  }finally{worker?.terminate();busy=false;if(view.isConnected)refresh()}
+  }finally{
+   worker?.terminate();busy=false
+   if(view.isConnected){
+    refresh()
+    if(root.contains(focused)&&document.activeElement===document.body)(focused.hidden?undo:focused).focus({preventScroll:true})
+   }
+  }
  }
  form.onchange=refresh
  form.onsubmit=e=>{e.preventDefault();act('add')}
@@ -109,5 +134,9 @@ pages.virtual=['Виртуальная лаборатория',params=>{
  undo.onclick=()=>{future.push(history.pop());draw()}
  redo.onclick=()=>{history.push(future.pop());draw()}
  $('#wash').onclick=()=>perform([],true)
- perform(params.get('example')==='silver'?silverDemo.slice(0,2):[],true)
+ view.steps=()=>{
+  if(busy||!history.length)throw Error('Дождись завершения расчёта.')
+  return history.slice(1).map(row=>row.action)
+ }
+ perform(steps??(params.get('example')==='silver'?silverDemo.slice(0,2):[]),true)
 }]

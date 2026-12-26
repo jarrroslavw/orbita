@@ -10,18 +10,27 @@ function currentProject(){
  if(!$('article h2,article table,article a')||$('article .error'))throw Error('Для сохранения нужен завершённый расчёт. Проверь ввод.')
  const state={format:'orbita-lab/1',method:'engine-1',data:version,page,fields,graph,inspector:$('.inspector').open}
  if(page==='vessel')state.actions=actions
+ if(page==='virtual'){
+  state.actions=$('article').steps()
+  state.method='virtual-1'
+  state.data=bankRevision
+ }
  validateState(state)
  return state
 }
 function validateState(s){
  const fail=()=>{throw Error('Проверь формат, версию и параметры проекта Orbita.')}
- if(!s||s.format!=='orbita-lab/1'||s.method!=='engine-1'||s.data!==version||
+ if(!s||s.format!=='orbita-lab/1'||(s.page==='virtual'?s.method!=='virtual-1'||s.data!==bankRevision:s.method!=='engine-1'||s.data!==version)||
   typeof s.page!=='string'||!Object.hasOwn(pages,s.page)||!s.fields||typeof s.fields!=='object'||
   Array.isArray(s.fields)||Object.values(s.fields).some(x=>typeof x!=='string'||x.length>1000||/[\r\n]/.test(x))||
   typeof s.inspector!=='boolean'||(s.notes!=null&&(typeof s.notes!=='string'||s.notes.length>4000)))fail()
  if(s.page==='vessel'){
   composition(s.actions)
   if(s.actions.some(a=>typeof a.f!=='string'||(a.f==='H2O'&&a.n!==0)))fail()
+ }
+ if(s.page==='virtual'){
+  if(s.graph||!Array.isArray(s.actions)||s.actions.length>50)fail()
+  s.actions.forEach(VirtualLab.validate)
  }
  if(s.graph){
   const {point,trace,checks}=s.graph
@@ -50,7 +59,7 @@ function openProject(raw){
   const s=JSON.parse(raw)
   validateState(s)
   history.replaceState(null,'','#'+s.page)
-  route()
+  route(null,s.page==='virtual'?s.actions:undefined)
   const fields=projectFields()
   if(fields.length!==Object.keys(s.fields).length||fields.some(el=>!Object.hasOwn(s.fields,el.name)||
    (el.options&&![...el.options].some(o=>o.value===s.fields[el.name]))))throw Error('Поля проекта несовместимы.')
@@ -67,7 +76,7 @@ function openProject(raw){
    try{
     if(!article.querySelector('h2,table,a')||article.querySelector('.error'))throw Error('Расчёт не выполнен. Проверь условия.')
     restoreGraph(s.graph)
-    const changed=typeof s.result==='string'&&s.result!==article.innerText
+    const changed=typeof s.result==='string'&&s.result!==resultText(article,s.page)
     projectMessage(changed?'Проект пересчитан. Текст результата изменился, сверь его с файлом.':'Проект открыт. Результат получен заново.')
    }catch(e){projectMessage(e.message)}
   }
@@ -78,6 +87,15 @@ function openProject(raw){
   }else finish()
  }catch(e){projectMessage('Не удалось открыть проект. '+e.message)}
 }
+function resultText(article,page){
+ if(page!=='virtual')return article.innerText
+ // Include all balance and species tables regardless of expanded panels.
+ const closed=[...article.querySelectorAll('details:not([open])')]
+ try{
+  closed.forEach(el=>el.open=true)
+  return article.innerText
+ }finally{closed.forEach(el=>el.open=false)}
+}
 function projectReport(state){
  const article=$('article')
  const index=state.graph?.point||0
@@ -85,7 +103,7 @@ function projectReport(state){
  return {...state,selected,main:state.page==='carbon'?lastExperiment?.results[0]:undefined,
   explanation:state.inspector?$('.inspector div').innerText:undefined,notes:$('#notes').value,title:$('section h2').textContent,
   parameters:projectFields().filter(el=>!el.parentElement.hidden).map(el=>[el.parentElement.firstChild.textContent,el.value]),
-  conditions:$('section p')?.textContent||'',result:article.innerText,
+  conditions:$('section p')?.textContent||'',result:resultText(article,state.page),
   references:[...article.querySelectorAll('a')].map(a=>[a.textContent,a.href]),
   constants:lastExperiment?constants:undefined,sources:lastExperiment?sources:undefined,
   series:article.chartData,inputs:lastExperiment?.cases}
