@@ -26,7 +26,7 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     page.click('#edit')
     page.wait_for_selector('#build')
     before=page.evaluate('JSON.stringify(draft)')
-    page.click('#fitLayer > summary')
+    page.select_option('#fitStyle','geometry')
     expect(page.locator('#fitInfo')).to_contain_text('109,47')
     page.select_option('#fitTemplate','right')
     expect(page.locator('#fitInfo')).to_contain_text('90°')

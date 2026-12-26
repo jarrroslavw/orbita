@@ -1,7 +1,7 @@
 'use strict'
 const labGroups=[
  {title:'Практикум',art:0,tone:'109 170 255',keys:[],lessons:[
-  ['h2','Связь в H₂'],['atom','Орбитали'],['hybrid','Гибридизация'],['salt','Растворение NaCl'],
+  ['h2','Связь в H₂'],['geometry','Геометрия молекул'],['atom','Орбитали'],['hybrid','Гибридизация'],['salt','Растворение NaCl'],
   ['complex','Аквакомплекс'],['cell','Элемент Даниэля'],['rate','Кинетика']]},
  {title:'Растворы',art:1,tone:'255 133 76',keys:['virtual','vessel','acids','titrate','graph']},
  {title:'Равновесия и константы',art:7,tone:'246 107 108',keys:['bank','mine','system','constants']},

@@ -46,5 +46,25 @@ const localShapes=(()=>{
    domains<=(z<=9?4:6)&&links.every(b=>[1,2,3].includes(b.order))
   return {links,x,e:valid?e:null}
  }
- return {harmonics,levels,directions,geometries,environment}
+ // Topological hints only. Formal single/double bonds may encode just one resonance form.
+ function context(record,k){
+  const {links,x,e}=environment(record,k)
+  const z=record.atoms[k][0],metal=n=>(n>=21&&n<=30)||(n>=39&&n<=48)||(n>=57&&n<=80)||(n>=89&&n<=112)
+  const donors=links.filter(({i})=>[7,8,9,15,16,17,35,53].includes(record.atoms[i][0])).map(({i})=>i)
+  if(metal(z))return {type:'metal',donors,x}
+  if(links.some(({i})=>metal(record.atoms[i][0])))return {type:'bound'}
+  if(links.some(({order})=>order===4))return {type:'delocalized'}
+  const multiple=links.some(({order})=>order===2)
+  const lonePair=e>0&&[7,8,16].includes(z)
+  const conjugated=links.some(({i,order})=>{
+   if(order!==1)return false
+   const adjacent=environment(record,i)
+   return ((multiple||lonePair)&&adjacent.links.some(b=>b.order===2))||
+    (multiple&&adjacent.e>0&&[7,8,16].includes(record.atoms[i][0]))
+  })
+  if(conjugated)return {type:'conjugated'}
+  if(e===null)return {type:'unknown'}
+  return {type:'lewis',x,e,basis:[null,null,'sp','sp²','sp³'][x+e]}
+ }
+ return {harmonics,levels,directions,geometries,environment,context}
 })()

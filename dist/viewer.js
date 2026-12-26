@@ -2,12 +2,26 @@ const canvas=document.querySelector('#viewport canvas'),ctx=canvas.getContext('2
 let angle=.32,tilt=-.23,zoom=1,spin=false,labels=false,picked=[],drag,positions=[],queued=false
 const palette=z=>({1:'#e1e8fe',6:'#778399',7:'#447aff',8:'#f84a40',16:'#ebbc3a',17:'#4ac46a'})[z]||'#'+(E(z)?.[4]||'88aacc')
 let instrument,environment,focusPanel
+const cameraByRecord=new WeakMap()
+function rememberView(){
+ if(model&&['build','db'].includes(mode))cameraByRecord.set(model,{angle,tilt,zoom,labels,picked:picked.slice(),anchor})
+}
 function display(p,keep=false){
+window.leaveStudio?.()
 $('work').classList.remove('waitingCID')
 chemistry.back($('compoundBack'),mode==='db'&&!p.source&&chemistry.lesson('cid',p.CID))
 chemistry.links($('recordLinks'),p.source==='COD'?'cod':'cid',mode==='build'?0:Number(String(p.CID).replace(/^COD /,'')))
 model=p;let edit=mode==='build',a=p.atoms
-if(!keep){hoverBond=null;picked=edit&&a.length?[0]:[];reset()}
+if(!keep){
+ hoverBond=null;picked=edit&&a.length?[0]:[];reset()
+ const state=cameraByRecord.get(p)
+ if(state){
+  angle=state.angle;tilt=state.tilt;zoom=state.zoom;labels=state.labels
+  picked=state.picked.filter(i=>a[i]);anchor=state.anchor
+  $('labels').classList.toggle('on',labels)
+  cameraByRecord.delete(p)
+ }
+}
 $('edit').hidden=$('download').hidden=$('pub').hidden=edit
 $('spin').disabled=p.dim!==3
 $('source').textContent=edit?'Редактор · '+a.length+' атомов':(p.source?'':'PubChem · CID ')+p.CID+' · '+(p.cell?'ячейка':p.dim===3?'3D-конформер':'2D-схема')
@@ -55,8 +69,8 @@ let name=picked.map(k=>sym(model.atoms[k][0])+(k+1)).join(' · ')
 $('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3].map(d=>a[d]-b[d])).toFixed(3)+' Å':''):a?name+' · '+names[a[0]-1]+(model.cell?'':' · заряд '+a[4]):'Выбери два атома для измерения расстояния.'
 if(!edit&&model.dim===3)$('measure').textContent=name
 if(model.dim===2&&!picked.length)$('measure').textContent='Плоская схема · нажми на атом, чтобы узнать его заряд.'
-$('fitLayer').hidden=!edit||!model.atoms.length
-if(edit){syncEditor();fitLayer.sync()}
+if(edit)syncEditor()
+fitLayer.sync()
 invalidate()}
 function reset(){anchor=null;angle=model.dim===3?.36:0;tilt=model.dim===3?-.31:0;zoom=1;spin=false;$('spin').classList.remove('on');invalidate()}
 function invalidate(){if(!queued){queued=true;requestAnimationFrame(draw)}}
@@ -110,7 +124,7 @@ if(picked.includes(i)){ctx.strokeStyle='#ff9365';ctx.lineWidth=2;ctx.beginPath()
 if(labels||q&&!model.cell||model.dim===2||picked.includes(i)){
 ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(18,Math.max(12,r*.7))+'px Arial';ctx.fillStyle='white';ctx.lineWidth=2;ctx.strokeStyle='#151522bd';let s=sym(n)+charge(q);ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}}])
 jobs.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]())
-if(main&&mode==='build')fitLayer.paint(ctx,positions,S,ca,sa,ct,st)
+if(main)fitLayer.paint(ctx,positions,S,ca,sa,ct,st)
 return {positions,bars,scale:S}
 }
 let bars=[],viewScale=1,anchor=null,hoverBond=null

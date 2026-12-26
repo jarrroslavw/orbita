@@ -65,6 +65,8 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     page.click('#atlas')
     page.click('#atlasMenu a[href="#atlas"]')
     page.get_by_role('button',name='Кристаллы COD').click()
+    assert page.url.endswith('#atlas')
+    page.click('.atlasPaths a[href="#cod"]')
     page.wait_for_selector('#cellTools')
     assert page.url.endswith('#cod')
     page.reload()
