@@ -4,7 +4,7 @@ import threading
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 dist = Path(__file__).resolve().parents[1]/'dist'
 handler = partial(SimpleHTTPRequestHandler, directory=str(dist))
@@ -91,12 +91,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
         page.wait_for_selector('#saltCell[href*="cid=783"]')
         page.click('#controls button:last-child')
         page.eval_on_selector('#controls input',"(e)=>{e.value=85.25;e.dispatchEvent(new Event('input'))}")
-        page.click('#saltCell[href$="anti=1"]')
+        page.click('#saltCell[href$="t=1820.400905&anti=1"]')
         page.wait_for_selector('#source:has-text("783")')
         assert '2D' in page.inner_text('#source')
         page.click('#compoundBack')
         page.wait_for_selector('#controls .active:has-text("σ*")')
-        assert page.input_value('#controls input')=='85.25'
+        expect(page.locator("#controls input")).to_have_value("85.25")
         page.select_option('#lessonTopic','complex')
         page.eval_on_selector('#controls input',"(e)=>{e.value=4;e.dispatchEvent(new Event('input'))}")
         page.click('#saltCell[href$="n=4"]')
@@ -105,7 +105,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
         page.reload()
         page.click('#saltBack')
         page.wait_for_selector('#saltCell[href$="n=4"]')
-        assert page.input_value('#controls input')=='4'
+        expect(page.locator("#controls input")).to_have_value("4")
     page.route('**/cod/cells14.json',lambda route: route.abort())
     page.goto(f'http://127.0.0.1:{server.server_port}/?offline=1#cod?q=9008678&t=1000&ions=0')
     page.wait_for_selector('#codInfo:has-text("Не удалось")')
@@ -171,6 +171,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.wait_for_selector('article:has-text("249")')
     page.click('nav a[href="#balance"]')
     page.wait_for_selector('article:has-text("11O")')
+    page.click(".inspector summary")
+    page.wait_for_selector('.inspector:has-text("44 e⁻")')
     page.click('nav a[href="#units"]')
     page.wait_for_selector('article:has-text("298")')
     page.click('nav a[href="#passport"]')
@@ -202,6 +204,45 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.wait_for_selector('article:has-text("Только Cu")')
     page.select_option('[name=system]','Ca²⁺ + ЭДТА')
     page.wait_for_selector('article:has-text("Harvey")')
+    page.click('nav a[href="#titrate"]')
+    page.wait_for_selector('#trace svg')
+    page.click('#project summary')
+    page.fill('#notes','Контроль №1')
+    page.select_option('article select',index=1)
+    page.click('.point button')
+    page.click('.log input')
+    page.click('.inspector summary')
+    page.wait_for_selector('.inspector:has-text("Итераций")')
+    with page.expect_download() as download:
+     page.click('[data-action=orbita]')
+    assert download.value.suggested_filename.endswith('.orbita')
+    file=download.value.path()
+    page.click('[data-action=share]')
+    link=page.input_value('#projectLink')
+    page.goto('about:blank')
+    page.goto(link)
+    page.wait_for_selector('#projectStatus:has-text("Проект открыт")')
+    assert page.input_value('#notes')==''
+    assert page.input_value('article [type=range]')=='1'
+    assert page.is_checked('.log input')
+    page.click('nav a[href="#units"]')
+    page.wait_for_selector('article:has-text("298")')
+    page.set_input_files('#projectFile',file)
+    page.wait_for_selector('#projectStatus:has-text("Проект открыт")')
+    assert page.input_value('#notes')=='Контроль №1'
+    assert page.input_value('article [type=range]')=='1'
+    assert 'dpH' in page.input_value('article select')
+    page.click('nav a[href="#vessel"]')
+    page.click('form button')
+    page.wait_for_selector('article:has-text("Na⁺")')
+    page.click('[data-action=save]')
+    page.click('#clear')
+    page.click('[data-action=load]')
+    page.wait_for_selector('article:has-text("Na⁺")')
+    assert page.locator('#doses tbody tr').count()==2
+    page.set_input_files('#projectFile',dict(name='broken.orbita',mimeType='application/json',buffer=b'{"page":"__proto__"}'))
+    page.wait_for_selector('#projectStatus:has-text("Не удалось")')
+    print('Project, chart, notes, vessel and invalid import OK')
     assert not errors, errors
     print('WebGL, journal, catalogue, navigation OK')
     browser.close()

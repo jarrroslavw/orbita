@@ -19,8 +19,8 @@ pages.carbon=['Карбонаты',s=>{
  history.replaceState(null,'','#carbon?'+new URLSearchParams(v))
  const scan=span(0,open?Math.max(.001,input.gas):Math.max(.001,input.carbon,4*input.ca),32)
  runBatch([input,...scan.map(x=>({...input,[open?'gas':'carbon']:x}))],([r,...series],out)=>{
-  out.innerHTML='<small>Равновесная масса · мг/кг воды</small><h2>'+num(r.remaining*100088)+'</h2><p>Кривая показывает серию независимых равновесий. Текущие параметры и состав раствора приведены ниже.</p>'
-  graph(out,open?'pCO₂, атм':'Поглощённый CO₂, ммоль/кг',['CaCO₃, мг/кг'],series.map((a,i)=>[scan[i]*(open?1:1000),a.remaining*100088]),(i,p)=>p.textContent='pH '+num(series[i].final.ph)+' · SI кальцита до осаждения '+num(series[i].initial.calcite))
+  out.innerHTML='<small>Равновесная масса · мг/кг воды</small><h2>'+num(r.remaining*Chem.formula("CaCO3").mass*1000)+'</h2><p>Кривая показывает серию независимых равновесий. Текущие параметры и состав раствора приведены ниже.</p>'
+  graph(out,open?'pCO₂, атм':'Поглощённый CO₂, ммоль/кг',['CaCO₃, мг/кг'],series.map((a,i)=>[scan[i]*(open?1:1000),a.remaining*Chem.formula("CaCO3").mass*1000]),(i,p)=>p.textContent='pH '+num(series[i].final.ph)+' · SI кальцита до осаждения '+num(series[i].initial.calcite))
   const items=r.final.ions.filter(a=>['CO₂*','HCO₃⁻','CO₃²⁻'].includes(a.name))
   const ct=items.reduce((s,a)=>s+a.m,0)
   const result=document.createElement('div')

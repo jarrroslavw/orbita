@@ -1,20 +1,32 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Орбита · Лаборатория</title><link rel="stylesheet" href="engine.css?v=04ab5398e06c">
+<title>Орбита · Лаборатория</title><link rel="stylesheet" href="engine.css?v=cf39d76a7b28">
 <header><a href="./#start">◉ Orbita</a><a href="./#atlas">Атлас</a><a href="./#compare">Структуры</a></header>
 <main><small>Химическая лаборатория</small><h1>Расчёты и опыты</h1>
 <nav aria-label="Инструменты"></nav>
+<details id="project">
+<summary>Проект и отчёт</summary>
+<label>Заметки к опыту<textarea id="notes" maxlength="4000" rows="2"></textarea></label>
+<div class="line"><button data-action="save">Сохранить в браузере</button><button data-action="load">Открыть сохранённое</button>
+<button data-action="orbita">Скачать .orbita</button><button data-action="share">Ссылка без заметок</button></div>
+<input readonly hidden aria-label="Ссылка на расчёт" id="projectLink">
+<label>Открыть файл проекта<input type="file" id="projectFile" accept=".orbita,.json"></label>
+<p>В браузере хранится один проект. При сохранении он заменяется. В файле остаются параметры, заметки и результат. При открытии расчёт повторяется.</p>
+<div class="line">Отчёт <button data-action="json">JSON</button><button data-action="tex">LaTeX</button><button data-action="print">Печать / PDF</button></div>
+<p role="status" id="projectStatus"></p></details>
 <div id="surface"></div></main>
 <script src="core.js?v=2a69388aaf1e"></script>
-<script src="bench.js?v=1695b6bdc7e7"></script>
+<script src="bench.js?v=34ab35568631"></script>
 <script src="passport.js?v=b8896675c678"></script>
 <script src="constants.js?v=2d93a259fb39"></script>
 <script src="network.js?v=2c32b083afe6"></script>
 <script src="thermo.js?v=5fe64a7f26dd"></script>
-<script src="equilibrium.js?v=c8fd1fd6be94"></script><script src="vessel.js?v=aef64f503868"></script>
+<script src="equilibrium.js?v=c8fd1fd6be94"></script><script src="vessel.js?v=ee681c3e9c84"></script>
 <script src="acids.js?v=ea6b5fd025c4"></script>
-<script src="chart.js?v=abc94c0e446e"></script>
+<script src="chart.js?v=1e9cc76d7ad2"></script>
 <script src="solid.js?v=0c1440efc041"></script>
-<script src="carbonate.js?v=85608e3ac960"></script>
+<script src="carbonate.js?v=345eca822ad2"></script>
 <script src="titration.js?v=8b2ee69dbeb7"></script>
 <script src="complexes.js?v=0827aed858ec"></script>
+<script src="inspector.js?v=5db2ea596889"></script>
+<script src="projects.js?v=fd5c530a9450"></script>
 </html>

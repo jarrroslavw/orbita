@@ -23,11 +23,20 @@ pages.formula=['Состав',s=>tool('Разбор формулы',field('f','�
 },'Примеры: [Co(NH3)6]Cl3, NH4+, Fe^3+, [Fe(CN)6]3−, ¹³CH4. Поддержаны ²H, ¹³C, ¹⁵N, ¹⁸O. Вода отделяется знаком ·.')]
 function route(){
  const [key,query]=location.hash.slice(1).split('?')
+ $('#projectLink').hidden=true
+ $('#projectStatus').textContent=''
+ if(key==='project'){
+  if(!$('#surface section')){history.replaceState(null,'','#formula');route()}
+  return openProject(new URLSearchParams(query).get('state'))
+ }
  const active=Object.hasOwn(pages,key)?key:'formula'
  $('nav').innerHTML=Object.entries(pages).map(([id,[label]])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</a>').join('')
+ activeWorker?.terminate()
+ lastExperiment=null
  pages[active][1](new URLSearchParams(query))
+ inspectCalculation(active)
 }
-fetch('elements.json').then(r=>r.json()).then(data=>{Chem.setElements(data);window.onhashchange=route;route()}).catch(e=>$('#surface').textContent='Ошибка запуска. '+e.message)
+window.addEventListener('DOMContentLoaded',()=>fetch('elements.json').then(r=>r.json()).then(data=>{Chem.setElements(data);window.onhashchange=route;route()}).catch(e=>$('#surface').textContent='Ошибка запуска. '+e.message))
 
 pages.balance=['Реакции',s=>tool('Баланс реакции',field('eq','Схема без коэффициентов',s.get('eq')||'FeS2 + O2 → Fe2O3 + SO2')+field('amounts','Реагенты по порядку, моль через ;','')+field('yield','Выход продукта, %','100'),v=>{
  const {coeff,species,split,text}=Chem.balance(v.eq)
