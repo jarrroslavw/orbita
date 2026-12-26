@@ -13,7 +13,7 @@ chemistry.back($('compoundBack'),mode==='db'&&!p.source&&chemistry.lesson('cid',
 chemistry.links($('recordLinks'),p.source==='COD'?'cod':'cid',mode==='build'?0:Number(String(p.CID).replace(/^COD /,'')))
 model=p;let edit=mode==='build',a=p.atoms
 if(!keep){
- hoverBond=null;picked=edit&&a.length?[0]:[];reset()
+ hoverBond=null;picked=edit&&a.length?[editorPanel.initialCenter(p)]:[];reset()
  const state=cameraByRecord.get(p)
  if(state){
   angle=state.angle;tilt=state.tilt;zoom=state.zoom;labels=state.labels
@@ -93,10 +93,16 @@ if(main&&$('gl'))$('gl').hidden=!atoms.length||model.dim===2;if(!atoms.length){p
 let C=[1,2,3].map(k=>atoms.reduce((n,a)=>n+a[k],0)/atoms.length)
 let R=Math.max(1.4,...atoms.map(a=>Math.hypot(...C.map((v,k)=>a[k+1]-v))))
 let S=(scale||Math.min(W*.45,(H-(main?82:18))*.49)/(R+.55))*zoom,ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt)
-if(main&&mode==="build"){if(anchor&&anchor.n===atoms.length){C=anchor.C;S=anchor.S*zoom}else anchor={n:atoms.length,C,S:S/zoom}}
+if(main&&mode==="build"){if(anchor&&anchor.n===atoms.length&&anchor.W===W&&anchor.H===H){
+ C=anchor.C;S=anchor.S*zoom
+}else{
+ // Leave room for the layer selector and the bottom camera controls.
+ S=Math.min(W*.45,(H-(W<560?162:145))*.5)/(R+.45)*zoom
+ anchor={n:atoms.length,C,S:S/zoom,W,H}
+}}
 positions=atoms.map(([n,X,Y,Z,q],i)=>{
 let x=X-C[0],y=Y-C[1],z=Z-C[2],v=z*ca-x*sa
-return {i,n,q,x:W/2+(x*ca+z*sa)*S,y:H/2-10-(y*ct-v*st)*S,z:v*ct+y*st,r:Math.max(3,S*(n===1?.23:n===6?.36:.39))}})
+return {i,n,q,x:W/2+(x*ca+z*sa)*S,y:H/2+(main&&mode==="build"?(W<560?13:0):-10)-(y*ct-v*st)*S,z:v*ct+y*st,r:Math.max(3,S*(n===1?.23:n===6?.36:.39))}})
 if(model.frame){
  const projectCell=([X,Y,Z])=>{
   const x=X-C[0],y=Y-C[1],z=Z-C[2],v=z*ca-x*sa
@@ -154,10 +160,11 @@ if(!drag.moved&&Math.hypot(dx,dy)<4)return
 drag.moved=true
 if(mode==='build'&&drag.original){
 let a=draft.atoms[drag.i],ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt)
-let x=dx/drag.scale,y=e.shiftKey?0:-dy/drag.scale,z=e.shiftKey?-dy/drag.scale:0,v=z*ct-y*st
+const depth=editorPanel.depthActive(),along=depth||e.shiftKey
+let x=depth?0:dx/drag.scale,y=along?0:-dy/drag.scale,z=along?-dy/drag.scale:0,v=z*ct-y*st
 let d=[x*ca-v*sa,y*ct+z*st,x*sa+v*ca]
 for(let j=1;j<=3;j++)a[j]=drag.original[j]+d[j-1]
-fitLayer.move();picked=[drag.i];$('measure').textContent=sym(a[0])+' · '+a.slice(1,4).map(v=>v.toFixed(2)).join('   ')+' Å'
+fitLayer.move();picked=[drag.i];editorPanel.moving(drag.i);$('measure').textContent=sym(a[0])+' · '+a.slice(1,4).map(v=>v.toFixed(2)).join('   ')+' Å'
 }else{angle=drag.angle+dx*.009;tilt=drag.tilt+dy*.009}
 invalidate()}
 canvas.onpointerup=e=>{
@@ -172,7 +179,7 @@ if(b){change(()=>{b[2]=b[2]%3+1;picked=[i,j];$('notice').textContent='Кратн
 focusPanel?.center(d.i)
 if(instrument)return instrument.pick(d.i)
 if(d.i==null)picked=[];else if(picked.includes(d.i))picked=picked.filter(i=>i!==d.i);else picked=[...picked.slice(-1),d.i]
-selection()}
+if(mode==='build')editorPanel.select(picked);else selection()}
 canvas.onpointercancel=()=>{if(drag?.original&&mode==='build')draft.atoms[drag.i]=drag.original;drag=null;selection()}
 
 function resize(k){zoom=Math.max(.42,Math.min(5,zoom*k));invalidate()}
