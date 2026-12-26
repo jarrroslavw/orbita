@@ -134,3 +134,35 @@ near(ph(wet),5.60,.03)
 const dry=phases(gasNetwork,gasFeed,closed)
 near(['CO2(g)','HCO3-(aq)','CO3-2(aq)','H2CO3(aq)'].reduce((sum,id)=>sum+value(dry,id),0),.001,1e-10)
 console.log('Rain pH',ph(wet),ph(dry))
+
+load('activities')
+const solve=run('solveSystem'),curves=JSON.parse(read('temperature.json')).curves
+const control={'Ca+2(aq)':.001,'HCO3-(aq)':.002,'Na+(aq)':.002,'Cl-(aq)':.002}
+const davies={spectators:[S('Na+'),S('Cl-')],model:'davies'}
+const after=solve(carbonates,control,davies)
+const before=solve(carbonates.slice(0,3),control,{...davies,spectators:[...davies.spectators,S('Ca+2')]})
+const pHof=r=>-r.a[r.particles.findIndex(s=>s.id==='H+(aq)')]
+console.log('Reference comparison',pHof(before),after.phases.map(p=>[p.id,p.before,p.si,p.n]),pHof(after))
+near(pHof(before),8.254825795,.001)
+near(after.phases[1].before,.500510106,.001)
+near(after.phases[0].before,.388636582,.001)
+near(pHof(after),7.794760673,.001)
+near(after.phases[1].n,.0000552479059,2e-7)
+near(after.phases[0].si,-.111873524,.001)
+const hot=solve([reaction('phreeqc:212')],{},{T:323.15,curves})
+near(pHof(hot),6.63,.02)
+const saltIons={'Ag+(aq)':.001,'Cl-(aq)':.001}
+const sit=solve([chlor],saltIons,{model:'sit'})
+const g=-.509*Math.sqrt(sit.I)/(1+1.5*Math.sqrt(sit.I))+.031*sit.I
+near(2*(Math.log10(value(sit,'Ag+(aq)'))+g),-9.75)
+assert.throws(()=>solve([brom],{'Br-(aq)':.001,'Ag+(aq)':.001},{model:'sit'}),/параметр/)
+assert.throws(()=>solve([chlor],saltIons,{model:'extended'}),/размер/)
+assert.throws(()=>solve([chlor],saltIons,{T:308.15,curves}),/зависимости/)
+const ext=solve(carbonates,control,{...davies,model:'extended'})
+assert.ok(ext.used.length>=6&&ext.error<1e-11)
+assert.throws(()=>solve(carbonates,control,{...davies,model:'limit'}),/ограничена/)
+const pure=solve([water],{},{model:'limit'})
+near(pHof(pure),7)
+const van=run('adjustConstant')(reaction('minteq.v4:3416'),313.15,curves)
+near(van.k,-9.244+52000*(1/298.15-1/313.15)/8.314462618/Math.LN10)
+console.log('Nonideality and temperature OK')

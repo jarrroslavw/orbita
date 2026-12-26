@@ -1,5 +1,7 @@
 'use strict'
 const examples31={
+ water:{label:'Вода · автопротолиз',file:'phreeqc',lines:[212],feed:{}},
+ agcl:{label:'AgCl · растворимость',file:'minteq.v4',lines:[11412],feed:{'AgCl(s)@Cerargyrite':.001}},
  rain:{label:'CO₂ и вода',file:'minteq.v4',lines:[534,4600,4608,12625],feed:{'CO2(g)':.001}},
  halides:{label:'Осадки AgCl и AgBr',file:'minteq.v4',lines:[11412,11524],feed:{'Ag+':.002,'Cl-':.001,'Br-':.001}},
  lime:{label:'Кальцит и арагонит',file:'phreeqc',lines:[212,235,242,970,975],feed:{'Ca+2':.001,'HCO3-':.002,'Na+':.002,'Cl-':.002}},
@@ -8,20 +10,47 @@ const examples31={
  ammonia:{label:'Аммиачный буфер',file:'minteq.v4',lines:[534,3416],feed:{NH3:.01,'NH4+':.01,'Cl-':.01}},
  silver:{label:'Амминные комплексы серебра',file:'minteq.v4',lines:[534,3416,3424,3432],feed:{NH3:.01,'Ag+':.001,'NO3-':.001}}
 }
-function presentSolution(r,reactions){
+const activityLabels={ideal:'Идеальный раствор',limit:'Предельный закон Дебая — Хюккеля',davies:'Дэвис',extended:'Расширенный Дебай — Хюккель',sit:'SIT · пары противоионов'}
+function activityControls(T){
+ return '<div class="amountGrid">'+field('temperature','Температура, K',T)+
+  '<label>Активности<select id="activity">'+Object.entries(activityLabels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label></div>'+
+  '<label hidden id="coeffField">Свои параметры · по одному в строке<textarea id="coeff" rows="3"></textarea></label>'+
+  '<details><summary>Метод, допущения и параметры</summary><p>Активность воды равна 1. Стандарт раствора 1 моль/кг. Для нейтральных форм γ = 1. Поправки при 298,15 K. Ограничения по I в моль/кг · предельный закон 0,001, Дэвис и расширенный закон 0,1, SIT 0,5. Идеальная модель для концентрированных растворов ненадёжна.</p>'+
+  '<p>Для расширенного закона укажи размер в Å, например Ag+ 3. Для SIT укажи катион, анион и ε в кг/моль, например Ag+ Cl- 0.031. Введённые параметры заменяют табличные. В SIT учитываются только противоположные заряды. Нет параметра — расчёт остановится.</p>'+
+  '<p>Температурный пересчёт в пределах 278,15–323,15 K использует полиномы или постоянную энтальпию, если доступны. Проверь диапазон в источнике. Пересчёт ориентировочный.</p>'+
+  '<a href="https://github.com/usgs-coupled/phreeqc3/blob/'+bankRevision+'/database/phreeqc.dat">Размеры ионов и полиномы</a> · <a href="https://github.com/usgs-coupled/phreeqc3/blob/'+bankRevision+'/database/sit.dat">SIT</a></details>'
+}
+function readCoefficients(model){
+ const params={}
+ if(!['extended','sit'].includes(model))return params
+ for(const line of $('#coeff').value.split(/\r?\n/)){
+  if(!line.trim())continue
+  const fields=line.trim().split(/\s+/)
+  if(fields.length!==(model==='sit'?3:2))throw Error('Проверь формат параметров.')
+  const v=number(fields.pop(),model==='sit'?-100:1e-8,100)
+  const ions=fields.map(f=>Species.get(f))
+  if(!ions[0].z||model==='sit'&&!(ions[0].z>0&&ions[1].z<0))throw Error('Проверь знаки зарядов параметров.')
+  params[ions.map(s=>s.formula).join(' ')]=v
+ }
+ return params
+}
+function presentSolution(r){
+ const reactions=r.adjusted
  const labels=r.particles.map(s=>s.id)
  const ph=labels.indexOf('H+(aq)')
  const linear=row=>row.map((v,i)=>v?num(v)+' × '+labels[i]:'').filter(Boolean).join(' + ')
  return '<small>1 кг воды · '+num(reactions[0].temp)+' K</small><h2>'+(ph<0?'Равновесный состав':'pH '+num(-r.a[ph],8))+'</h2>'+
+ '<p>'+activityLabels[r.model]+' · I = '+num(r.I,8)+' моль/кг · итераций по активностям '+r.iteration+'</p>'+
+ (r.used.length?table(['Ион или пара',r.model==='sit'?'ε, кг/моль':'Размер, Å'],r.used.map(([id,v])=>[id,num(v,9)])):'')+
  (r.gases?.length?table(['Газ','Давление, атм'],r.gases.map(g=>[g.id,num(g.pressure,8)]))+'<p>Сумма парциальных давлений · '+num(r.pressure,8)+' атм. Газ идеальный, пары воды исключены.</p>':'')+
- (r.phases?.length?'<h3>Твёрдые фазы</h3>'+table(['Фаза','моль','Δn, моль','SI'],r.phases.map(p=>[p.id,num(p.n,8),num(p.delta),num(p.si)]))+
- '<p>Δn &gt; 0 означает осаждение. При наличии фазы SI ≈ 0, при отсутствии SI ≤ 0. Кинетика не учитывается.</p>'+
+ (r.phases?.length?'<h3>Твёрдые фазы</h3>'+table(['Фаза','моль','Δn, моль','SI до','SI'],r.phases.map(p=>[p.id,num(p.n,8),num(p.delta),num(p.before),num(p.si)]))+
+ (r.baselineError?'<p>'+esc(r.baselineError)+'</p>':'')+'<p>SI до · гипотетическое полное растворение всего запаса. Δn &gt; 0 означает осаждение. При наличии фазы SI ≈ 0, при отсутствии SI ≤ 0. Кинетика не учитывается.</p>'+
  r.phases.filter(p=>p.cod).map(p=>'<a href="./#cod?q='+p.cod+'">COD '+p.cod+' ↗</a>').join(' · '):'')+
  table(['Частица','моль','lg a'],labels.map((s,i)=>[s,num(r.n[i],8),num(r.a[i],8)]))+
  '<p>Итераций Ньютона · '+r.iterations+'. Оценка по отношению диагоналей QR · '+num(r.ratio)+'.</p>'+
  table(['Невязка','Максимум'],[['Баланс',num(r.mass)],['Заряд',num(r.charge)],['lg Q − lg K',num(r.action)]])+
  '<details><summary>Уравнения и источники</summary><p>Σ νᵢ lg aᵢ = lg K. Балансы приведены для количеств в моль.</p>'+
- table(['Реакция','lg K','Источник'],reactions.map(v=>[v.eq,num(v.k,10),v.source]))+
+ table(['Реакция','lg K','Метод','Источник'],reactions.map(v=>[v.eq,num(v.k,10),v.method,v.source]))+
  table(['Сохраняемая сумма','Итого'],r.B.map((v,i)=>[linear(v),num(r.total[i],9)]))+'</details>'
 }
 async function systemScreen(params){
@@ -99,7 +128,7 @@ async function systemScreen(params){
    const sample=examples31[recipe.value],net=checkNetwork(selected())
    particles=net.species.filter(s=>s.phase!=='l')
    const spectators=Object.entries(sample?.feed||{}).filter(([f])=>!particles.some(s=>s.formula===f||s.id===f))
-   settings.innerHTML='<h2>Начальные количества</h2><p>Идеальный раствор. 1 кг воды, a(H₂O) = 1. Ввод в моль до перераспределения. Учитываются только отмеченные равновесия.</p>'+
+   settings.innerHTML='<h2>Начальные количества</h2><p>1 кг воды, a(H₂O) = 1. Ввод в моль до перераспределения. Учитываются только отмеченные равновесия.</p>'+
     '<p>'+esc(net.warnings.join(' '))+'</p><div class="amountGrid">'+particles.map(s=>'<label>'+esc(s.id)+'<input data-id="'+esc(s.id)+'" value="'+esc(old[s.id]??sample?.feed[s.id]??sample?.feed[s.formula]??0)+'"></label>').join('')+'</div>'+
     field('inert','Инертные ионы, моль · пример Na+ 0.01; Cl- 0.01',spectators.map(([f,v])=>f+' '+v).join('; '))+
     '<div id="physics"></div><button id="solveSystem">Рассчитать систему</button>'
@@ -115,13 +144,19 @@ async function systemScreen(params){
     }
     $('#boundary').onchange=toggle;toggle()
    }
+   $('#physics').insertAdjacentHTML('beforeend',activityControls(net.independent[0].temp))
+   $('#activity').onchange=()=>{
+    $('#coeffField').hidden=!['extended','sit'].includes($('#activity').value)
+    $('#coeff').value=''
+    $('#coeff').placeholder=$('#activity').value==='sit'?'Ag+ Cl- 0.031':'Ag+ 3'
+   }
    $('#solveSystem').onclick=calculateSystem
   }catch(e){fail(e)}
  }
- function calculateSystem(){
+ async function calculateSystem(){
   stop()
   try{
-   const reactions=checkNetwork(selected()).independent
+   const reactions=selected()
    const feed=Object.fromEntries([...settings.querySelectorAll('[data-id]')].map(e=>[e.dataset.id,e.parentElement.hidden?0:number(e.value,0,100)]))
    const spectators=[]
    for(const token of $('[name=inert]').value.split(';').filter(s=>s.trim())){
@@ -134,7 +169,21 @@ async function systemScreen(params){
    const all=[...particles,...spectators]
    const charge=all.reduce((a,s)=>a+s.z*feed[s.id],0)
    if(Math.abs(charge)>1e-10*all.reduce((a,s)=>a+Math.abs(s.z)*feed[s.id],0))throw Error('Начальный заряд '+num(charge)+' моль. Добавь противоионы.')
-   const w=activeWorker=worker=new Worker('system-worker.js?v=69d7bf4ba2ae')
+   const model=$('#activity').value,params=readCoefficients(model)
+   const T=number($('[name=temperature]').value,.01,10000)
+   const gasMode=$('#boundary')?.value
+   const volume=gasMode==='closed'?number($('[name=volume]').value,1e-6,1e6):null
+   const pressure=gasMode==='open'?number($('[name=pressure]').value,1e-15,1):null
+   const curves={}
+   if(reactions.some(r=>r.temp!==T&&r.analytical)){
+    const marker=output.appendChild(document.createTextNode('Температурные данные…'))
+    const response=await fetch('temperature.json?rev='+bankRevision)
+    const data=await response.json()
+    if(!marker.isConnected)return
+    if(data.revision!==bankRevision)throw Error('Несовместимая версия температурных данных.')
+    for(const r of reactions)if(r.file&&data.curves[r.id])curves[r.id]=data.curves[r.id]
+   }
+   const w=activeWorker=worker=new Worker('system-worker.js?v=506d0b7561a9')
    output.textContent='Расчёт…'
    w.onerror=()=>{w.terminate();output.textContent='Не удалось запустить решатель.'}
    w.onmessage=({data})=>{
@@ -143,10 +192,7 @@ async function systemScreen(params){
     if(data.error)output.textContent=data.error
     else output.innerHTML=presentSolution(data.result,reactions)
    }
-   const gasMode=$('#boundary')?.value
-   const volume=gasMode==='closed'?number($('[name=volume]').value,1e-6,1e6):null
-   const pressure=gasMode==='open'?number($('[name=pressure]').value,1e-15,1):null
-   w.postMessage({reactions,feed,options:{spectators,gasMode,volume,pressure}})
+   w.postMessage({reactions,feed,options:{spectators,gasMode,volume,pressure,T,curves,params,model}})
   }catch(e){fail(e)}
  }
  recipe.onchange=()=>{history.replaceState(null,'','#system?example='+recipe.value);build()}

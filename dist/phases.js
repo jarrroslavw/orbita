@@ -5,6 +5,7 @@ function phaseSystem(reactions,feed,options={}){
  const {species,independent,warnings}=checkNetwork(reactions)
  const T=independent[0].temp
  const {fixed,offsets}=gasBoundary(species,feed,options,T)
+ Object.assign(offsets,options.correction)
  const fluid=species.filter(s=>s.phase==='aq'||s.phase==='g'&&!Object.hasOwn(fixed,s.id))
  const solids=species.filter(s=>s.phase==='s')
 
@@ -24,7 +25,7 @@ function phaseSystem(reactions,feed,options={}){
  const homogeneous=independent.filter(r=>!r.parts.some(p=>p.s.phase==='s'))
 
  let failure,initialSI
- const limit=1<<solids.length
+ const limit=options.onlyFluid?1:1<<solids.length
  for(let mask=0;mask<limit;mask++){
   const inventory={...feed},particles=fluid.slice(),eq=homogeneous.slice()
   mineral.forEach(({s,r,divisor},j)=>{
@@ -43,6 +44,7 @@ function phaseSystem(reactions,feed,options={}){
    return {id:s.id,si,n,delta:n-(feed[s.id]||0),before:initialSI?.[j],cod:s.cod}
   })
   if(!mask)initialSI=phases.map(p=>p.si)
+  if(options.onlyFluid)return {...result,phases,warnings}
   if(phases.some(p=>!(p.n>=0&&p.si<=1e-8&&Math.abs(p.n*p.si)<1e-7)))continue
   if(!mask)phases.forEach(p=>p.before=p.si)
   const gases=species.filter(s=>s.phase==='g').map(s=>({id:s.id,pressure:10**(fixed[s.id]??result.a[index.get(s.id)])}))

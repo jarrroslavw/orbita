@@ -66,3 +66,32 @@ SELECTED_OUTPUT
 -si Calcite Aragonite
 END''')
 print(p.get_selected_output_array())
+
+# Use the same polynomial values at 298.15 K as the bank.
+from pathlib import Path
+import json
+records={line:(analytic if analytic is not None else raw) for line,phase,eq,raw,analytic in json.loads((Path(__file__).resolve().parents[1]/'dist'/'equilibria.json').read_bytes())['records']['phreeqc']}
+for key,old in [(212,'-14'),(235,'10.329'),(242,'16.681'),(970,'-8.45'),(975,'-8.336')]:
+    db=db.replace('log_k '+old+'\n','log_k '+str(records[key])+'\n')
+p.load_database_string(db)
+if p.get_error_string(): raise ValueError(p.get_error_string())
+p.run_string("""SOLUTION 2
+temp 25
+units mol/kgw
+pH 8 charge
+Ca 0.001
+C 0.002
+Na 0.002
+Cl 0.002
+EQUILIBRIUM_PHASES 2
+Calcite 0 0
+SELECTED_OUTPUT
+-reset false
+-high_precision true
+-pH true
+-ionic_strength true
+-molalities HCO3- CO3-2 CO2 Ca+2
+-si Calcite Aragonite
+-equilibrium_phases Calcite
+END""")
+print(p.get_selected_output_array())
