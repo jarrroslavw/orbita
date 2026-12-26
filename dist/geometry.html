@@ -6,14 +6,42 @@ section{position:absolute;left:6%;width:31%;top:46%;transform:translateY(-50%);m
 aside{position:absolute;bottom:154px;right:5%;gap:10px}aside button,#play{width:44px;height:44px;padding:0;border:1px solid #ffffff30;background:#141821}aside button:hover,aside .on{color:var(--o);border-color:currentColor}label{position:absolute;bottom:168px;left:68%;transform:translateX(-50%);color:#a8b3c5;font-size:14px;white-space:nowrap;display:flex;align-items:center;gap:10px;pointer-events:none}
 footer{height:128px;bottom:0;border-top:1px solid #ffffff19;gap:5%}#play{background:var(--o);color:#151518;border:0;width:50px;height:50px;flex-shrink:0}.track{flex:1;height:58px;position:relative}input{position:absolute;width:100%;appearance:none;background:transparent;margin:0;cursor:pointer;height:24px;z-index:2}input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;background:var(--o);border-radius:50%;box-shadow:0 0 0 6px #ff785433}.rail{position:absolute;left:7px;right:7px;top:11px;height:2px;background:linear-gradient(to right,var(--o) var(--f),#404550 var(--f))}.rail button{position:absolute;top:16px;transform:translateX(-50%);padding:6px 0;font-size:15px}.rail button:first-child{transform:none}.rail button:last-child{transform:translateX(-100%)}.rail .on{color:var(--o)}i{position:absolute;top:-19px;background:#969ead;border-radius:100%;width:8px;height:8px}button:first-child i{left:-4px}button:last-child i{right:-4px}
 @media(max-width:880px){span,label{display:none}section{width:35%}}
-@media(max-width:680px){main{min-height:700px;background:radial-gradient(ellipse 70% 36% at 50% 33%,#222939,transparent)}header{height:70px}strong{font-size:21px;gap:4px}strong svg{width:30px}nav button{padding:8px 11px;font-size:14px}section{top:auto;bottom:100px;height:200px;width:88%;transform:none;max-width:none}h1{font-size:42px;display:inline-block;margin:12px 10px 0 0}article{display:inline;font-size:23px}h2{margin:14px 0 6px;font-size:19px}p{font-size:16px;line-height:1.35}aside{bottom:254px;gap:5px}aside button,#play{width:36px;height:36px}footer{height:90px;gap:12px}.rail button{font-size:12px}.track{height:48px}}
-header strong{display:none}header{justify-content:center;gap:25px}</style><main><canvas aria-label="Вращайте молекулу перетаскиванием"></canvas>
-<header><strong><a target="_top" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px" href="./#start" title="В атлас"><svg width="40" height="40" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Orbita</a></strong><nav><button>H₂O</button><button>NH₃</button><button>CH₄</button></nav><span>Геометрия молекул</span></header>
-<section><small></small><h1></h1><article></article><h2></h2><p></p></section>
+@media(max-width:680px){main{min-height:660px;background:radial-gradient(ellipse 70% 36% at 50% 33%,#222939,transparent)}header{height:70px}strong{font-size:21px;gap:4px}strong svg{width:30px}nav button{padding:8px 11px;font-size:14px}section{top:auto;bottom:100px;height:200px;width:88%;transform:none;max-width:none}h1{font-size:42px;display:inline-block;margin:12px 10px 0 0}article{display:inline;font-size:23px}h2{margin:14px 0 6px;font-size:19px}p{font-size:16px;line-height:1.35}aside{bottom:254px;gap:5px}aside button,#play{width:36px;height:36px}footer{height:90px;gap:12px}.rail button{font-size:12px}.track{height:48px}}
+header strong{display:none}header{justify-content:center;gap:25px}
+#browse{display:flex;align-items:center;gap:7px;min-width:0}
+#browse input,#browse select,#sitePick{position:static;margin:0;height:39px;appearance:auto;cursor:pointer;background:#151c29;border:1px solid #354259;color:#f3f6ff;border-radius:10px;font:14px Arial;padding:7px 11px;color-scheme:dark}
+#browse input{width:min(18vw,226px);cursor:text}
+#browse select{width:min(24vw,310px)}
+#browse input::placeholder{color:#b1bed1}
+#sitePick{width:100%;margin-top:15px}
+#recordLink{display:inline-block;color:#ff9971;font-size:15px;margin-top:13px;text-decoration:none}
+[hidden]{display:none!important}
+.catalogue h1{font-size:clamp(26px,3.8vw,55px);letter-spacing:-.04em;overflow-wrap:anywhere;line-height:1.07}
+.catalogue article{font-size:22px;overflow-wrap:anywhere}
+.catalogue h2{margin-top:17px}
+.catalogue section{max-height:calc(100% - 250px);overflow:auto;overscroll-behavior:contain}
+.catalogue p{font-size:16px}
+@media(max-width:960px){header{gap:10px}nav button{padding:9px 12px}}
+@media(max-width:680px){
+ header{height:104px;flex-direction:column;gap:8px}
+ #browse{width:100%}#browse input{width:45%}#browse select{width:55%}
+ .catalogue section{height:255px;bottom:84px}
+ .catalogue h1{margin:8px 8px 4px 0;font-size:23px}
+ .catalogue h2{margin:9px 0 4px;font-size:17px}
+ .catalogue p{font-size:14px}
+ .catalogue aside{bottom:330px}
+ #recordLink{font-size:14px;margin-top:8px}
+ #sitePick{height:32px;margin:4px 0}
+ .catalogue article{font-size:16px}.catalogue small{display:block;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style><main><canvas aria-label="Вращайте молекулу перетаскиванием"></canvas>
+<header><strong><a target="_top" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px" href="./#start" title="На главную"><svg width="40" height="40" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Orbita</a></strong><nav><button>H₂O</button><button>NH₃</button><button>CH₄</button></nav><div id="browse" hidden><input type="search" placeholder="Формула, имя, CID" aria-label="Поиск молекулы"><select aria-label="Молекула из каталога"><option value="">Загружаем каталог…</option></select></div></header>
+<section><small></small><h1></h1><article></article><select id="sitePick" aria-label="Центральный атом" hidden></select><h2></h2><p></p><a id="recordLink" target="_top" hidden></a></section>
 <label><svg width="16" height="22" viewBox="0 0 18 24"><rect x="2" y="1" width="14" height="22" rx="7"/><path d="M9 6v4"/></svg>Прокручивай для разбора</label>
 <aside><button title="Автовращение" aria-label="Автовращение"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 17c-9-1-9-9 4-9s13 8 1 9m3-3-3 3 3 3M12 3v9"/></svg></button><button title="Исходный ракурс" aria-label="Исходный ракурс"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button></aside>
 <footer><button id="play"></button><div class="track"><input aria-label="Этап разбора" type="range" min="0" max="300" value="0"><div class="rail"></div></div><span></span></footer></main><script>
-const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),slider=$('input'),play=$('#play'),[spin,reset]=document.querySelectorAll('aside button'),nav=[...document.querySelectorAll('nav button')]
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),slider=$('input[type=range]'),play=$('#play'),[spin,reset]=document.querySelectorAll('aside button'),nav=[...document.querySelectorAll('nav button')]
 const data=[
 ['Вода','Угловая форма','Кислород связан с двумя атомами водорода. Почему все три атома не лежат на одной прямой?',104.5,'Две неподелённые пары кислорода занимают больше места вблизи ядра, чем связывающие пары. Угол H–O–H сужается до 104,5°.','У кислорода две связи и две неподелённые пары. Голубые области условно показывают расположение этих пар.','Диполи связей O–H складываются. Отрицательный полюс молекулы находится со стороны кислорода.'],
 ['Аммиак','Тригональная пирамида','Три атома водорода образуют основание пирамиды. Атом азота находится над этой плоскостью.',106.7,'Угол H–N–H составляет около 106,7°. Одна неподелённая пара сжимает угол по сравнению с тетраэдрическим.','У азота три связи и одна неподелённая пара. Голубая область условно показывает её положение.','Из-за пирамидальной формы диполи связей не компенсируются. Отрицательный полюс находится со стороны азота.'],
@@ -23,15 +51,15 @@ const steps=['Модель','Угол','Пары','Диполь'].map((s,i)=>{le
 function run(v){running=v;play.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" style="fill:currentColor"><path d="'+(v?'M7 5h3v14H7zM14 5h3v14h-3z':'M8 5l11 7-11 7z')+'"/></svg>';play.setAttribute('aria-label',v?'Пауза':'Воспроизвести')}
 function go(x){run(false);target=Math.max(0,Math.min(300,x))}
 play.onclick=()=>{if(t>299)t=target=0;run(!running)}
-reset.onclick=()=>{a=[-.33,.83,.32][m];b=[-.26,.26,-.24][m];auto=false;spin.classList.remove('on')}
+reset.onclick=()=>{a=[-.33,.83,.32,.4][m];b=[-.26,.26,-.24,-.25][m];auto=false;spin.classList.remove('on')}
 spin.onclick=()=>{auto=!auto;spin.classList.toggle('on',auto)}
-nav.forEach((el,i)=>el.onclick=()=>{m=i;nav.forEach(e=>e.classList.toggle('on',e===el));reset.click();go(0);t=0})
+nav.forEach((el,i)=>el.onclick=()=>{if(m===3)catalogue.reset();m=i;nav.forEach(e=>e.classList.toggle('on',e===el));reset.click();go(0);t=0})
 nav[0].click()
 slider.oninput=()=>{go(+slider.value);t=target}
-window.addEventListener('wheel',e=>{if(e.ctrlKey||innerHeight<$('main').clientHeight)return;e.preventDefault();go(target+Math.sign(e.deltaY)*Math.min(30,Math.abs(e.deltaY)*(e.deltaMode?8:.26)))},{passive:false})
-onkeydown=e=>{if(e.target!==slider&&e.key.startsWith('Arrow'))go((Math.round(target/100)+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1))*100)}
+window.addEventListener('wheel',e=>{if(e.target.closest('#browse,select,section')||e.ctrlKey||innerHeight<$('main').clientHeight)return;e.preventDefault();go(target+Math.sign(e.deltaY)*Math.min(30,Math.abs(e.deltaY)*(e.deltaMode?8:.26)))},{passive:false})
+onkeydown=e=>{if(!e.target.matches("select,input")&&e.key.startsWith('Arrow'))go((Math.round(target/100)+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1))*100)}
 c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);if(auto)spin.click()}
-c.onpointermove=e=>{if(drag){if(Math.abs(t-100)<1)go(0);a+=(e.clientX-drag[0])*.009;b-=(e.clientY-drag[1])*.009;drag=[e.clientX,e.clientY]}}
+c.onpointermove=e=>{if(drag){if(m!==3&&Math.abs(t-100)<1)go(0);a+=(e.clientX-drag[0])*.009;b-=(e.clientY-drag[1])*.009;drag=[e.clientX,e.clientY]}}
 c.onlostpointercapture=()=>drag=null
 onresize=()=>{W=c.clientWidth;H=c.clientHeight;let d=Math.min(devicePixelRatio,2);c.width=W*d;c.height=H*d;g.scale(d,d);last=''};onresize()
 const {sin,cos,sqrt,PI,abs,max,min,exp}=Math
@@ -55,12 +83,13 @@ function frame(now){
 requestAnimationFrame(frame);let dt=min(50,now-time);time=now
 if(auto)a+=dt*.00042
 if(running){t=target=min(300,t+dt*.017);if(t===300)run(false)}
-t+=.13*(target-t);if(abs(t-target)<.05)t=target
+t+=matchMedia('(prefers-reduced-motion: reduce)').matches?target-t:.13*(target-t);if(abs(t-target)<.05)t=target
 let key=[m,t,a,b].join();if(last===key)return;last=key
-let d=data[m],j=Math.round(t/100),angle=d[3]*PI/360,u=max(0,1-abs(t-100)/100),v=max(0,1-abs(t-200)/100),w=max(0,(t-200)/100)
+let d=data[m],j=Math.round(t/100),angle=d?.[3]*PI/360,u=max(0,1-abs(t-100)/100),v=max(0,1-abs(t-200)/100),w=max(0,(t-200)/100)
 slider.value=t;$('.rail').style.setProperty('--f',t/3+'%')
 steps.forEach((e,i)=>e.classList.toggle('on',i===j))
 $('footer span').textContent='0'+(j+1)+' / 04'
+if(m===3){catalogue.draw(j);return}
 $('small').textContent=['AX₂E₂','AX₃E','AX₄'][m]+'  ·  VSEPR'
 $('h1').textContent=d[0];$('article').textContent=nav[m].textContent
 $('h2').textContent=[d[1],'Угол между связями','Электронные пары',m===2?'Неполярная молекула':'Полярная молекула'][j];$('p').textContent=d[j?j+3:2]
@@ -89,5 +118,5 @@ if(u){g.globalAlpha=u;g.beginPath();g.arc(ox,oy,D*.65,PI/2-angle,PI/2+angle);g.l
 if(w){g.globalAlpha=w;label(['μ ≈ 1,85 D','μ ≈ 1,47 D','μ = 0'][m],0,-S*1.29);g.globalAlpha=1}
 g.restore()}
 requestAnimationFrame(frame)
-</script></html>
+</script><script src="geometry-catalog.js?v=a09651dea2e3"></script></html>
 

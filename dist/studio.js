@@ -1,6 +1,6 @@
 ;(()=>{
  const {levels,harmonics,directions,geometries,environment}=localShapes
- const dialog=el('dialog'),head=el('div'),title=el('b'),close=el('button','Закрыть')
+ const dialog=el('div'),head=el('div'),title=el('b'),close=el('button','← Назад')
  const grid=el('div'),scene=el('div'),canvas=el('canvas'),panel=el('div')
  const hint=el('div','Вращение мышью, пальцем или стрелками')
  dialog.id='studio';dialog.setAttribute('aria-labelledby','studioTitle');title.id='studioTitle'
@@ -8,10 +8,22 @@
  scene.className='studioScene';hint.className='studioHint';canvas.tabIndex=0
  canvas.setAttribute('aria-label','Объёмная модель. Вращайте стрелками.')
  head.append(title,close);scene.append(canvas,hint);grid.append(scene,panel)
- dialog.append(head,grid);document.body.append(dialog)
- close.onclick=()=>dialog.close()
- window.addEventListener('hashchange',()=>dialog.close())
- dialog.onkeydown=e=>e.stopPropagation()
+ dialog.append(head,grid);dialog.hidden=true;document.body.append(dialog)
+ let trigger
+ function leave(restore=true){
+  if(dialog.hidden)return
+  dialog.hidden=true
+  document.body.classList.remove('inStudio')
+  $('work').classList.remove('studying')
+  document.body.append(dialog)
+  invalidate()
+  if(restore)trigger?.focus()
+ }
+ window.leaveStudio=()=>leave(false)
+ close.onclick=()=>leave()
+ window.addEventListener('hashchange',()=>leave(false))
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.hidden)leave()})
+ dialog.onkeydown=e=>{if(e.key==='Escape')leave();e.stopPropagation()}
  dialog.onwheel=e=>e.stopPropagation()
  const ctx=canvas.getContext('2d')
  let yaw=.48,pitch=-.34,drag,points=[],sites=[],center='',source,k,z,view
@@ -24,7 +36,7 @@
   return [x*Math.cos(yaw)+z*Math.sin(yaw),v*Math.sin(pitch)-y*Math.cos(pitch),v*Math.cos(pitch)+y*Math.sin(pitch)]
  }
  function draw(){
-  if(!dialog.open)return
+  if(dialog.hidden)return
   const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2)
   canvas.width=w*d;canvas.height=h*d
   ctx.setTransform(d,0,0,d,w*d/2,h*d*.47)
@@ -105,6 +117,7 @@
  const ax=(n,e)=>'AX'+sub(n-e)+(e?'E'+(e>1?sub(e):''):'')
  const choices=Object.entries(geometries).flatMap(([n,rows])=>rows.map((name,e)=>[n+'-'+e,ax(+n,e)+' · '+name]))
  function actual(env){
+  if(localShapes.context(source,k).type!=='lewis')env.e=null
   const origin=source.atoms[k].slice(1,4)
   const vec=env.links.map(({i})=>source.atoms[i].slice(1,4).map((x,j)=>x-origin[j]))
   const lengths=vec.map(v=>Math.hypot(...v)),angles=[]
@@ -167,9 +180,15 @@
  function open(initial,record,index,number){
   source=record;k=index;z=number||source?.atoms[k][0]||6;view=initial;level=null
   title.textContent=source?'Структура · '+(mode==='build'?'черновик':source.MolecularFormula||'запись'):'Орбитали и геометрия'
-  yaw=.48;pitch=-.34;dialog.showModal();render()
+  yaw=.48;pitch=-.34;trigger=document.activeElement
+  if(source){
+   $('viewport').after(dialog)
+   $('work').classList.add('studying')
+  }else document.body.classList.add('inStudio')
+  dialog.hidden=false;render();close.focus({preventScroll:true})
+  dialog.scrollIntoView({block:'nearest'})
  }
  $('studioLesson').onclick=()=>open(({atom:'atom',hybrid:'hybrid',complex:'poly'})[$('lesson').dataset.scene],null,null,1)
- $('studioModel').onclick=()=>open('actual',model,picked.at(-1)??0)
+ $('studioModel').onclick=()=>open('actual',model,+$('fitCenter').value||0)
  $('tile').addEventListener('click',e=>{if(e.target.id==='studioTable')open('atom',null,null,chosen)})
 })()

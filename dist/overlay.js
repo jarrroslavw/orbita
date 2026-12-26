@@ -3,21 +3,21 @@ const fitLayer=(()=>{
  const root=$('fitLayer'),center=$('fitCenter'),choice=$('fitTemplate'),style=$('fitStyle')
  const info=$('fitInfo'),table=$('fitAngles'),summary=$('fitSummary')
  const fmt=x=>x.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+'°'
- const name=i=>sym(draft.atoms[i][0])+(i+1)
+ const name=i=>sym(model.atoms[i][0])+(i+1)
  let result,fit,cloud=[],owner,signature
  const hybrids={sp:['line'],sp2:['bend','triangle'],sp3:['bent','pyramid','tetra']}
  function sync(){
-  if(mode!=='build')return
-  root.hidden=!draft.atoms.length
-  if(!root.open||root.hidden){fit=null;return}
+
+  root.hidden=!!model.cell||!model.atoms.length
+  if(root.hidden){fit=null;return}
   const prev=+center.value,selected=picked.at(-1)
-  const degrees=draft.atoms.map(()=>0)
-  for(const [a,b] of draft.bonds){degrees[a]++;degrees[b]++}
-  if(owner!==draft||center.options.length!==draft.atoms.length){
+  const degrees=model.atoms.map(()=>0)
+  for(const [a,b] of model.bonds){degrees[a]++;degrees[b]++}
+  if(owner!==model||center.options.length!==model.atoms.length){
    const fallback=degrees.findIndex(n=>n>=2&&n<=8)
-   const next=owner===draft&&draft.atoms[prev]?prev:degrees[selected]>=2?selected:Math.max(0,fallback)
-   center.replaceChildren(...draft.atoms.map((_,i)=>new Option(name(i)+' · '+degrees[i]+' св.',i)))
-   center.value=next;owner=draft
+   const next=owner===model&&model.atoms[prev]?prev:degrees[selected]>=2?selected:Math.max(0,fallback)
+   center.replaceChildren(...model.atoms.map((_,i)=>new Option(name(i)+' · '+degrees[i]+' св.',i)))
+   center.value=next;owner=model
   }else for(let i=0;i<center.length;i++){
    const n=degrees[i]
    const text=name(i)+' · '+n+' св.'
@@ -27,7 +27,24 @@ const fitLayer=(()=>{
   update()
  }
  function update(){
-  result=geometryFit.inspect(draft,+center.value)
+  const k=+center.value,off=style.value==='off'
+  const chem=localShapes.context(model,k)
+  const hint=$('fitChem')
+  hint.textContent=({
+   metal:'Явных соседей '+chem.x+'. Возможные доноры по составу и связям — '+(chem.donors?.map(name).join(', ')||'не определены')+'.',
+   bound:'Есть связь с металлом. Для координационного окружения выбери металл.',
+   conjugated:'Возможно сопряжение. Одна структура Льюиса не определяет локализацию электронной пары.',
+   delocalized:'Проверь делокализацию и порядок связей перед выбором базиса.',
+   lewis:'При полном наборе связей · AX'+sub(chem.x)+(chem.e?'E'+(chem.e>1?sub(chem.e):''):'')+(chem.basis?' · учебный базис '+chem.basis:''),
+   unknown:''
+  })[chem.type]
+  hint.hidden=!hint.textContent
+  const geo=$('geoLink')
+  geo.hidden=model.dim!==3||model.from2D&&model.atoms.every(a=>a[3]===0)||model.atoms.length<2
+  geo.href='#geometry?'+(mode==='build'?'draft=1':'cid='+encodeURIComponent(model.CID))+'&atom='+k
+  $('fitHint').hidden=off
+  choice.parentElement.hidden=off||!!hybrids[style.value]
+  result=geometryFit.inspect(model,k)
   const rows=result.fits||[]
   const key=rows.map(x=>x.id).sort().join()
   if(key!==signature){
@@ -40,11 +57,16 @@ const fitLayer=(()=>{
   cloud=[]
   table.replaceChildren()
   if(!fit){
+   $('fitHint').hidden=true
    info.textContent=result.error
    summary.hidden=true
    invalidate();return
   }
   summary.hidden=false
+  if(off){
+   info.textContent=name(k)+' · ближайшая форма — '+rows[0].name.toLowerCase()+' · '+fmt(rows[0].rms)
+   fit=null
+  }
   const basis=style.value
   if(hybrids[basis]){
    const count={sp:2,sp2:3,sp3:4}[basis]
@@ -64,13 +86,14 @@ const fitLayer=(()=>{
     }
    }
   }
-  info.textContent=fit.name+' · отклонение '+fmt(fit.rms)
-  summary.querySelector('summary').textContent='Углы и сравнение форм · '+fit.pairs.length
+  const match=fit||rows[0]
+  if(fit)info.textContent=fit.name+' · отклонение '+fmt(fit.rms)
+  summary.querySelector('summary').textContent='Углы и сравнение форм · '+match.pairs.length
   const ranking=el('p',rows.map(f=>f.name+' '+fmt(f.rms)).join('  ·  '))
   const data=el('table'),head=data.createTHead().insertRow()
   for(const title of ['Атомы','Угол','Шаблон','Разница'])head.append(el('th',title))
   const body=data.createTBody()
-  for(const {i,j,actual,reference} of fit.pairs){
+  for(const {i,j,actual,reference} of match.pairs){
    const row=body.insertRow()
    const labels=[result.links[j].i,result.k,result.links[i].i].map(name).join('–')
    for(const value of [labels,fmt(actual),fmt(reference),fmt(Math.abs(actual-reference)<.005?0:actual-reference)])row.insertCell().textContent=value
@@ -79,7 +102,7 @@ const fitLayer=(()=>{
   invalidate()
  }
  function paint(ctx,positions,S,ca,sa,ct,st){
-  if(!fit||!root.open||root.hidden||mode!=='build')return
+  if(!fit||root.hidden)return
   const origin=positions[result.k]
   if(!origin)return
   function project([x,y,z],length){
@@ -106,8 +129,8 @@ const fitLayer=(()=>{
   })
   ctx.restore()
  }
- root.ontoggle=()=>{if(root.open)owner=null;sync();invalidate()}
+
  center.onchange=choice.onchange=style.onchange=update
  $('fitUse').onclick=()=>{if(picked.length){center.value=picked.at(-1);update()}}
- return {sync,paint,move(){if(root.open&&!root.hidden)update()}}
+ return {sync,paint,move(){if(!root.hidden)update()}}
 })()

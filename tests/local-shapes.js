@@ -27,3 +27,11 @@ for(const dim of [2,3]){
  const candidates=records.filter(r=>r.atoms.some((_,i)=>environment(r,i).e!==null))
  console.log(dim+'D records with a candidate centre',candidates.length,'/',records.length)
 }
+const {context}=vm.runInNewContext(read('local-shapes.js')+';localShapes')
+const record=(zs,bonds)=>({atoms:zs.map(z=>[z,0,0,0,0]),bonds})
+assert.equal(context(record([8,1,1],[[0,1,1],[0,2,1]]),0).basis,'sp³')
+const amide=record([7,1,1,6,8],[[0,1,1],[0,2,1],[0,3,1],[3,4,2]])
+assert.equal(context(amide,0).type,'conjugated')
+const metal=record([47,7,7],[[0,1,1],[0,2,1]])
+assert.equal(context(metal,0).donors.length,2)
+assert.equal(context(metal,1).type,'bound')
