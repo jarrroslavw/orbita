@@ -55,6 +55,7 @@ lines.push(...charges,'M  END','')
 let a=el('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'chemical/x-mdl-molfile'}));a.download='orbita-'+(p.CID||'model')+'.mol';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function parseMol(s){
 let l=s.split(/\r?\n/),n=+l[3]?.slice(0,3),m=+l[3]?.slice(3,6),p=empty()
+p.from2D=l[1]?.trimEnd().endsWith("2D")
 function ok(v){if(!v)throw Error('Нужна корректная MOL-запись V2000 с явными связями порядка 1–3.')}
 ok(l[3]?.includes('V2000')&&n>=1&&n<=500&&m>=0&&m<=999)
 for(let i=4;i<4+n;i++){let r=l[i].trim().split(/\s+/),z=elements.findIndex(a=>a[1]===r[3])+1,xyz=r.slice(0,3).map(Number)
@@ -78,7 +79,7 @@ $('saturate').onclick=()=>change(()=>{let n=draft.atoms.length;for(let i=0;i<n;i
 $('write').onclick=()=>saveMol(draft);$('download').onclick=()=>saveMol(selected)
 $('edit').onclick=()=>{
 if(selected.atoms.length>500||selected.bonds.length>999){$('status').textContent='В редакторе доступны структуры до 500 атомов и 999 связей.';return}
-change(()=>{draft=structuredClone({dim:3,atoms:selected.atoms,bonds:selected.bonds.filter(b=>b[2]<=3)});picked=[]})
+change(()=>{draft=structuredClone({dim:3,from2D:selected.dim===2,atoms:selected.atoms,bonds:selected.bonds.filter(b=>b[2]<=3)});picked=[]})
 if(selected.dim===2)$('notice').textContent='Импортирована 2D-схема с Z = 0. Пространственные координаты можно задать вручную.'
 location.hash='build'}
 $('read').onclick=()=>$('file').click();$('file').onchange=async()=>{

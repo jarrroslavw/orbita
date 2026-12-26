@@ -19,7 +19,7 @@ $('grid').querySelector('.on')?.classList.remove('on');b.classList.add('on')
 if(scroll)$('strip').scrollLeft=b.offsetLeft-$('strip').offsetLeft-$('strip').clientWidth/2
 let send=el('button','В конструктор');send.id='send';send.onclick=()=>{choose(n);location.hash='build'}
 let mark=el('b',a[1]);mark.style.color=b.style.getPropertyValue('--h')
-$('tile').replaceChildren(el('small','№ '+n+' · период '+p),mark,el('span',names[n-1]),el('p',a[2]),send)
+$('tile').replaceChildren(el('small','№ '+n+' · период '+p),mark,el('span',names[n-1]),el('p',a[2]),send,Object.assign(el('button','Орбитали в 3D'),{id:'studioTable'}))
 facts('params',[['Категория',groups[a[15]]],['Группа',c<=2?c:c>=18?c-14:'f-серия'],['Протоны / электроны',n+' / '+n],['Конфигурация',a[5].replace('(predicted)','(прогноз)').replace(/([spdf])(\d+)/g,(_,l,k)=>l+k.replace(/\d/g,i=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[i]))],['Степени окисления',a[10]],['Состояние',state[a[11]]],...Object.entries(props).map(([i,k])=>[k,a[i]]),['Открытие',a[16]==='Ancient'?'Древность':a[16]]])}
 function colorize(){
 let k=+$('color').value,vals=elements.map(a=>a[k]).filter(Boolean).map(Number).filter(Number.isFinite).sort((a,b)=>a-b)

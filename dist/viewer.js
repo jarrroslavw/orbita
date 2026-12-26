@@ -49,6 +49,7 @@ instrument=$('ruler').hidden?null:ruler($('ruler'),p,s=>{
 })
 selection();invalidate()}
 function selection(){
+$('studioModel').hidden=!!model.cell||!model.atoms.length
 let [i,j]=picked,[a,b]=picked.map(k=>model.atoms[k]),pair=a&&b,edit=mode==='build'
 let name=picked.map(k=>sym(model.atoms[k][0])+(k+1)).join(' · ')
 $('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3].map(d=>a[d]-b[d])).toFixed(3)+' Å':''):a?name+' · '+names[a[0]-1]+(model.cell?'':' · заряд '+a[4]):'Выбери два атома для измерения расстояния.'
