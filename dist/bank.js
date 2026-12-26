@@ -15,6 +15,7 @@ async function readBank(){
   }
  }
  if(entries.length!==4500)throw Error('Справочник загружен не полностью.')
+ for(const r of entries)r.valid=!!Reactions.inspect(r).reaction
  bankCache=entries
  return entries
 }
@@ -33,8 +34,9 @@ function customReaction(v){
  const log=v.log.trim()?number(v.log,-10000,10000):null
  const temp=number(v.temp,0.01,10000)
  if(log!==null&&(!v.source.trim()||!v.conditions.trim()))throw Error('Для lg K укажи источник и условия.')
- return {eq:terms.slice(0,split).join(' + ')+(log===null?' → ':' ⇌ ')+terms.slice(split).join(' + '),
-  log,temp,conditions:v.conditions,source:v.source,plain,raw:Object.fromEntries(fields.map(k=>[k,v[k]]))}
+ const standard=v.standard==='thermo'?'thermo':v.standard==='conditional'?'conditional':'unknown'
+ return {standard,eq:terms.slice(0,split).join(' + ')+(log===null?' → ':' ⇌ ')+terms.slice(split).join(' + '),
+  log,temp,conditions:v.conditions,source:v.source,plain,raw:{...Object.fromEntries(fields.map(k=>[k,v[k]])),standard}}
 }
 function reactionCard(row,index,personal){
  const known=!!row.file
@@ -43,7 +45,7 @@ function reactionCard(row,index,personal){
  const source=known?'<a target="_blank" rel="noopener" href="https://github.com/usgs-coupled/phreeqc3/blob/'+bankRevision+'/database/'+row.file+'.dat#L'+row.line+'">'+row.file+'.dat · строка '+row.line+' ↗</a>':esc(row.source||'Собственная запись')
  const detail=known?(row.analytic!==null?'По температурной формуле. Исходный log_k = '+num(row.log,9)+'.':'Табличный log_k.'):'Условия · '+esc(row.conditions||'не указаны')
  return '<div class="reaction"><small>'+esc(known?(row.phase||'Водные формы'):'Своя реакция')+'</small><h3>'+esc(row.eq)+'</h3>'+
- '<strong>'+(value===null?'Константа не задана':'lg K = '+num(value,10)+' · '+num(row.temp??298.15)+' K')+'</strong><p>'+detail+' '+source+'</p>'+calculator+
+ '<strong>'+(value===null?'Константа не задана':'lg K = '+num(value,10)+' · '+num(row.temp??298.15)+' K')+'</strong><p>'+detail+' '+source+'</p>'+calculator+describeReaction(row)+
  '<div class="line">'+(row.phase==='Calcite'||row.phase==='Aragonite'?'<a href="#carbon?phase='+encodeURIComponent(row.phase==='Calcite'?'Кальцит':'Арагонит')+'">Карбонатный опыт · aq-1 →</a>':'')+(known?'':'<a href="#balance?eq='+encodeURIComponent(row.plain)+'">Стехиометрия →</a>')+
  '<button data-row="'+index+'">'+(personal?'Убрать из набора':'В мой набор')+'</button></div></div>'
 }
@@ -55,6 +57,7 @@ function openBank(active,params){
  surface.innerHTML='<section>'+(personal?
  '<h2>Своя реакция</h2><form id="newReaction">'+field('eq','Схема без коэффициентов','CaCO3(s) ⇌ Ca^2+(aq) + CO3^2-(aq)')+
  field('log','lg K (необязательно)','')+field('temp','Температура, K','298.15')+
+ '<label>Стандарт константы<select name="standard"><option value="unknown">Не указан</option><option value="thermo">Активности · 1 моль/кг, газ 1 атм</option><option value="conditional">Условная концентрационная</option></select></label>'+
  field('conditions','Фаза, среда и стандартное состояние','')+field('source','Источник или обоснование','')+
  '<p>Разделяй вещества пробелами вокруг +. Заряд записывай как Fe^3+. Можно указать (aq), (s), (l), (g). Значение lg K относится к показанным ниже минимальным коэффициентам.</p><div id="preview"></div><button>Добавить в набор</button></form>'+
  '<hr><button id="exportSet">Скачать набор JSON</button><label>Добавить из файла<input type="file" id="importSet" accept=".json"></label><p>Набор хранится в этом браузере. Импорт добавляет записи без повторов. Собственные значения не изменяют модель aq-1.</p>':
@@ -112,6 +115,8 @@ function openBank(active,params){
    count='Найдено '+matches.length+' из '+entries.length
   }
   info.innerHTML=(unavailable?'<p class="error">Банк недоступен. <button id="retry">Повторить</button></p>':'')+'<h2>'+count+'</h2>'
+  if(personal&&matches.length)info.insertAdjacentHTML('beforeend','<div id="networkReport">'+networkReport(matches)+'</div>')
+  if(!personal&&entries.length)info.insertAdjacentHTML('beforeend','<p>Проверку состава и заряда прошли '+entries.filter(r=>r.valid).length+' из '+entries.length+'. Для совместного расчёта проверь набор.</p>')
   if(unavailable)$('#retry').onclick=route
   output.innerHTML=matches.slice(0,shown).map((r,i)=>r?reactionCard(r,i,personal):'<p>Запись '+esc(collection[i])+(unavailable?' недоступна.':' загружается…')+'</p>').join('')
   $('#more').hidden=matches.length<=shown
