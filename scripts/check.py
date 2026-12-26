@@ -106,6 +106,7 @@ if __name__ == '__main__':
     print('COD records',len(entries),'local cells',count)
     subprocess.run(['node',str(ROOT/'tests/spatial.js')],check=True)
     subprocess.run(['node',str(ROOT/'tests/local-shapes.js')],check=True)
+    subprocess.run(['node',str(ROOT/'tests/fit.js')],check=True)
     subprocess.run(['node',str(ROOT/'tests/chemical.js')],check=True)
     subprocess.run(['node',str(ROOT/'tests/systems.js')],check=True)
     print('Offline checks OK')

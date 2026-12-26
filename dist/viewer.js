@@ -55,7 +55,8 @@ let name=picked.map(k=>sym(model.atoms[k][0])+(k+1)).join(' · ')
 $('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3].map(d=>a[d]-b[d])).toFixed(3)+' Å':''):a?name+' · '+names[a[0]-1]+(model.cell?'':' · заряд '+a[4]):'Выбери два атома для измерения расстояния.'
 if(!edit&&model.dim===3)$('measure').textContent=name
 if(model.dim===2&&!picked.length)$('measure').textContent='Плоская схема · нажми на атом, чтобы узнать его заряд.'
-if(edit)syncEditor()
+$('fitLayer').hidden=!edit||!model.atoms.length
+if(edit){syncEditor();fitLayer.sync()}
 invalidate()}
 function reset(){anchor=null;angle=model.dim===3?.36:0;tilt=model.dim===3?-.31:0;zoom=1;spin=false;$('spin').classList.remove('on');invalidate()}
 function invalidate(){if(!queued){queued=true;requestAnimationFrame(draw)}}
@@ -109,6 +110,7 @@ if(picked.includes(i)){ctx.strokeStyle='#ff9365';ctx.lineWidth=2;ctx.beginPath()
 if(labels||q&&!model.cell||model.dim===2||picked.includes(i)){
 ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(18,Math.max(12,r*.7))+'px Arial';ctx.fillStyle='white';ctx.lineWidth=2;ctx.strokeStyle='#151522bd';let s=sym(n)+charge(q);ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}}])
 jobs.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]())
+if(main&&mode==='build')fitLayer.paint(ctx,positions,S,ca,sa,ct,st)
 return {positions,bars,scale:S}
 }
 let bars=[],viewScale=1,anchor=null,hoverBond=null
@@ -141,7 +143,7 @@ let a=draft.atoms[drag.i],ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt
 let x=dx/drag.scale,y=e.shiftKey?0:-dy/drag.scale,z=e.shiftKey?-dy/drag.scale:0,v=z*ct-y*st
 let d=[x*ca-v*sa,y*ct+z*st,x*sa+v*ca]
 for(let j=1;j<=3;j++)a[j]=drag.original[j]+d[j-1]
-picked=[drag.i];$('measure').textContent=sym(a[0])+' · '+a.slice(1,4).map(v=>v.toFixed(2)).join('   ')+' Å'
+fitLayer.move();picked=[drag.i];$('measure').textContent=sym(a[0])+' · '+a.slice(1,4).map(v=>v.toFixed(2)).join('   ')+' Å'
 }else{angle=drag.angle+dx*.009;tilt=drag.tilt+dy*.009}
 invalidate()}
 canvas.onpointerup=e=>{
