@@ -5,25 +5,26 @@ let count={};for(let [n] of draft.atoms){let s=sym(n);count[s]=(count[s]||0)+1}
 let keys=Object.keys(count).sort()
 if(count.C)keys=['C',...(count.H?['H']:[]),...keys.filter(x=>!['H','C'].includes(x))]
 return keys.map(x=>x+(count[x]>1?sub(count[x]):'')).join('')||'Новая структура'}
-function choose(z){element=z;$('elem').value=z;for(let b of $('quick').children)b.classList.toggle('on',b.textContent===sym(z))}
+function choose(z){element=z;$('elem').value=z;for(let b of $('quick').children)b.classList.toggle('on',b.textContent===sym(z));editorPanel.material()}
 function syncEditor(){
 let k=targetAtom(),v=draft.atoms[k],two=picked.length===2
-$('pick').textContent=v?'Выбран '+sym(v[0])+(k+1)+'. Нажми на второй атом для работы со связью.':'Выбери атом на модели или добавь новый фрагмент.'
 $('undo').disabled=!past.length;$('redo').disabled=!future.length
 $('remove').disabled=$('replace').disabled=!v
 $('connect').disabled=$('disconnect').disabled=!two
-$('connect').textContent=two&&bondIndex()>=0?'Изменить связь':'Связать два'
-$('attach').textContent=v?'Присоединить '+sym(element):'Добавить '+sym(element)
 $('coords').replaceChildren()
 if(v)for(let i=1;i<=4;i++){let wrap=el('label',['','X, Å','Y, Å','Z, Å','Заряд'][i]),input=el('input')
 input.type='number';input.value=+v[i].toFixed(4);input.step=i===4?1:.1
 input.onchange=()=>{let x=input.valueAsNumber;if(!Number.isFinite(x)||Math.abs(x)>(i===4?9:999)||i===4&&!Number.isInteger(x)){input.value=v[i];return}change(()=>draft.atoms[k][i]=x)}
-wrap.append(input);$('coords').append(wrap)}}
-function remember(){try{localStorage.setItem('orbita.draft1',JSON.stringify(draft))}catch{}}
+wrap.append(input);$('coords').append(wrap)}
+editorPanel.sync()}
+function remember(){
+ try{localStorage.setItem('orbita.draft1',JSON.stringify(draft));$('saveState').textContent='Сохранено в браузере'}
+ catch{$('saveState').textContent='Ошибка сохранения';$('notice').textContent='Не удалось сохранить черновик в браузере. Скачай MOL.'}
+}
 function change(fn){let before=structuredClone(draft);$('notice').textContent=''
 try{fn();if(draft.atoms.length>500||draft.bonds.length>999)throw Error('Лимит редактора — 500 атомов и 999 связей.')}
 catch(e){draft=before;picked=[];$('notice').textContent=e.message;display(draft,true);return}
-past.push(before);if(past.length>40)past.shift();future=[];remember();display(draft,true)}
+past.push(before);if(past.length>40)past.shift();future=[];remember();if(mode==='build')display(draft,true)}
 function historyMove(from,to){if(!from.length)return;to.push(draft);draft=from.pop();remember();display(draft);$('notice').textContent=''}
 function bondIndex(){return draft.bonds.findIndex(([a,b])=>picked.includes(a)&&picked.includes(b))}
 function neighbors(i){return draft.bonds.filter(b=>b[2]<=3&&(b[0]===i||b[1]===i))}
@@ -64,10 +65,11 @@ for(let i=4+n;i<4+n+m;i++){let a=+l[i].slice(0,3)-1,b=+l[i].slice(3,6)-1,v=+l[i]
 for(let r of l.slice(4+n+m)){if(r.startsWith('M  END'))break;if(r.startsWith('M  CHG')){let a=r.trim().split(/\s+/).slice(3).map(Number);for(let i=0;i<a.length;i+=2){ok(p.atoms[a[i]-1]&&Number.isInteger(a[i+1]));p.atoms[a[i]-1][4]=a[i+1]}}}return p}
 function editor(){
 try{draft=JSON.parse(localStorage.getItem('orbita.draft1'))}catch{}
+if(draft?.atoms)$('saveState').textContent='Локальный черновик'
 if(!draft?.atoms)draft={dim:3,atoms:[[6,0,0,0,0]],bonds:[]}
-for(let z of [1,6,7,8,9,15,16,17]){let b=el('button',sym(z));b.onclick=()=>choose(z);$('quick').append(b)}
+for(let z of [1,6,7,8,9,15,16,17]){let b=el('button',sym(z));b.title=names[z-1];b.style.setProperty('--element',palette(z));b.onclick=()=>choose(z);$('quick').append(b)}
 $('elem').onchange=()=>choose(+$('elem').value);choose(6)
-let orders=Array.from($('orders').children);orders.forEach((b,i)=>b.onclick=()=>{order=i+1;orders.forEach(o=>o.classList.toggle('on',b===o))});orders[0].click()
+let orders=Array.from($('orders').children);orders.forEach((b,i)=>b.onclick=()=>{order=i+1;$('connect').textContent='Связать с порядком '+order;orders.forEach(o=>o.setAttribute('aria-pressed',o.classList.toggle('on',b===o)))});orders[0].click()
 $('undo').onclick=()=>historyMove(past,future);$('redo').onclick=()=>historyMove(future,past)
 $('blank').onclick=()=>change(()=>{draft=empty();picked=[];reset()})
 $('attach').onclick=()=>change(()=>{picked=[append(targetAtom(),element,order)]})
@@ -79,7 +81,9 @@ $('saturate').onclick=()=>change(()=>{let n=draft.atoms.length;for(let i=0;i<n;i
 $('write').onclick=()=>saveMol(draft);$('download').onclick=()=>saveMol(selected)
 $('edit').onclick=()=>{
 if(selected.atoms.length>500||selected.bonds.length>999){$('status').textContent='В редакторе доступны структуры до 500 атомов и 999 связей.';return}
-change(()=>{draft=structuredClone({dim:3,from2D:selected.dim===2,atoms:selected.atoms,bonds:selected.bonds.filter(b=>b[2]<=3)});picked=[]})
+const center=+$('fitCenter').value||0
+change(()=>{draft=structuredClone({dim:3,from2D:selected.dim===2,atoms:selected.atoms,bonds:selected.bonds.filter(b=>b[2]<=3)})})
+editorPanel.setCenter(draft,center)
 if(selected.dim===2)$('notice').textContent='Импортирована 2D-схема с Z = 0. Пространственные координаты можно задать вручную.'
 location.hash='build'}
 $('read').onclick=()=>$('file').click();$('file').onchange=async()=>{
@@ -87,6 +91,6 @@ let f=$('file').files[0];if(!f)return
 try{if(f.size>4000000)throw Error('Файл больше 4 МБ');let p=parseMol(await f.text());change(()=>{draft=p;picked=[0];reset()})}catch(e){$('notice').textContent=e.message}finally{$('file').value=''}}}
 
 window.addEventListener('keydown',e=>{
-if(mode!=='build'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return
+if(mode!=='build'||$('work').classList.contains('studying')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return
 if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
-if(e.key==='Delete'&&picked.length)$('remove').click()})
+if(e.key==='Delete'&&picked.length===1)$('remove').click()})

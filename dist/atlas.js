@@ -75,6 +75,7 @@ mode=['compare','table','db','build','atlas','geometry'].includes(h)?h:'lesson'
 let lesson=mode==='lesson',catalog=mode==='atlas',geometry=mode==='geometry'
 $('lesson').hidden=!lesson;$('tools').hidden=lesson||geometry;$('geometry').hidden=!geometry
 $('work').hidden=!['db','build'].includes(mode);$('work').classList.toggle('editing',mode==='build')
+editorPanel.mount(mode==='build')
 for(let id of ['db','build','table'])$(id).hidden=mode!==id
 $('gallery').hidden=!catalog
 if(crystal||comparing){$('db').hidden=true;requestID++;queryID++}
