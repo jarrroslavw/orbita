@@ -189,6 +189,8 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     instrument('bank')
     page.click('[data-example="Кальцит"]')
     page.wait_for_selector('.reaction:has-text("phreeqc.dat")')
+    page.locator('.speciesInfo summary').first.click()
+    page.wait_for_selector('.speciesInfo:has-text("COD 9000095")')
     page.locator('.drive summary').first.click()
     page.locator('.drive input').first.fill('-8.447933552')
     page.wait_for_selector('.drive output:has-text("равновесие")')
@@ -198,6 +200,7 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     page.locator('.reaction button').first.click()
     page.click('#instruments a[href="#mine"]')
     page.wait_for_selector('.reaction:has-text("Calcite")')
+    page.wait_for_selector('#networkReport:has-text("Независимых")')
     page.fill('#newReaction [name=eq]','Fe^2+ → Fe^3+')
     page.click('#newReaction button')
     assert page.locator('.reaction').count()==1
