@@ -3,7 +3,7 @@ const projectKey='orbita.lab.v1'
 const projectFields=()=>[...document.querySelectorAll('#surface section [name]')]
 const curveChecks=()=>[...document.querySelectorAll('article input[type=checkbox]')]
 function currentProject(){
- const page=$('nav [aria-current]').hash.slice(1)
+ const page=$('#instruments [aria-current]').hash.slice(1)
  const fields=Object.fromEntries(projectFields().map(el=>[el.name,el.value]))
  const range=$('article [type=range]')
  const graph=range?{point:+range.value,checks:curveChecks().map(el=>el.checked),trace:$('article select')?.selectedIndex||0}:null

@@ -1,8 +1,11 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Орбита · Лаборатория</title><link rel="stylesheet" href="engine.css?v=cf39d76a7b28">
-<header><a href="./#start">◉ Orbita</a><a href="./#atlas">Атлас</a><a href="./#compare">Структуры</a></header>
-<main><small>Химическая лаборатория</small><h1>Расчёты и опыты</h1>
-<nav aria-label="Инструменты"></nav>
+<title>Орбита · Лаборатория</title><link rel="stylesheet" href="shell.css?v=86721e333a47"><link rel="stylesheet" href="start.css?v=02f00513c918"><link rel="stylesheet" href="engine.css?v=759afb137a2b">
+<header id="top"><a href="./#start" id="brand" title="На главную" aria-label="Orbita · На главную"><strong><svg width="40" height="40" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Orbita</strong></a><nav><a id="learn" class="current" href="#home">Лаборатория</a><a id="atlas" href="./#atlas">Атлас</a><a id="crystalTab" href="./#cod">Кристаллы</a><a id="database" href="./#db">Соединения</a><a id="constructorTab" href="./#build">Конструктор</a><a id="elementsTab" href="./#table">Элементы</a></nav></header>
+<main id="labMain">
+<div id="labHome"><h1>Химическая лаборатория</h1><div id="labTiles"></div></div>
+<div id="workspace" hidden>
+<div class="labPath"><a href="#home">← Все разделы</a><span id="labTitle"></span></div>
+<nav id="instruments" aria-label="Инструменты"></nav>
 <details id="project">
 <summary>Проект и отчёт</summary>
 <label>Заметки к опыту<textarea id="notes" maxlength="4000" rows="2"></textarea></label>
@@ -13,9 +16,10 @@
 <p>В браузере хранится один проект. При сохранении он заменяется. В файле остаются параметры, заметки и результат. При открытии расчёт повторяется.</p>
 <div class="line">Отчёт <button data-action="json">JSON</button><button data-action="tex">LaTeX</button><button data-action="print">Печать / PDF</button></div>
 <p role="status" id="projectStatus"></p></details>
-<div id="surface"></div></main>
+<div id="surface"></div></div></main>
+<script src="start.js?v=e210327266eb"></script><script src="hub.js?v=041104d371e8"></script>
 <script src="core.js?v=2a69388aaf1e"></script>
-<script src="bench.js?v=34ab35568631"></script>
+<script src="bench.js?v=280cb42380e9"></script>
 <script src="passport.js?v=b8896675c678"></script>
 <script src="constants.js?v=2d93a259fb39"></script>
 <script src="network.js?v=2c32b083afe6"></script>
@@ -28,5 +32,6 @@
 <script src="titration.js?v=8b2ee69dbeb7"></script>
 <script src="complexes.js?v=0827aed858ec"></script>
 <script src="inspector.js?v=5db2ea596889"></script>
-<script src="projects.js?v=fd5c530a9450"></script>
+<script src="projects.js?v=9836c19e428f"></script>
+<script src="bank.js?v=6cedf0b77319"></script>
 </html>

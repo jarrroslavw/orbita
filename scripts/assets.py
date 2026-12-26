@@ -17,8 +17,18 @@ def update(check=False):
     for name in PARENTS:
         file = DIST / name
         source = file.read_text(encoding='utf-8')
+        if name == 'engine.html':
+            # Keep one canonical header. Avoid a circular digest for the lab link.
+            home = (DIST/'index.html').read_text(encoding='utf-8')
+            header = re.search('<header id="top">.*?</header>',home).group()
+            header = header.replace('href="#','href="./#')
+            header = re.sub('<a id="learn" [^>]+>', '<a id="learn" class="current" href="#home">',header)
+            original = source
+            source = re.sub('<header.*?</header>',lambda _: header,source)
+        else:
+            original = source
         result = REF.sub(replace, source)
-        if result != source:
+        if result != original:
             if check:
                 raise ValueError(f'Outdated browser asset URL in {name}. Run python scripts/assets.py')
             file.write_text(result, encoding='utf-8', newline='\n')

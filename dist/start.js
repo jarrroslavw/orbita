@@ -1,4 +1,6 @@
 (()=>{
+window.orbitaArt=art
+if(!document.getElementById('startScreen'))return
 const root=document.documentElement,brand=document.getElementById('brand'),tiles=[...document.querySelectorAll('.portal')]
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 let painted=false,animations=[]
@@ -58,7 +60,7 @@ function art(canvas,type){
  if(fill){g.fillStyle=fill;g.fill()}
  if(c){g.lineWidth=w;g.strokeStyle=c;g.stroke()}}
  function line(a,b,c,w=1){path([a,b],c,w)}
- const colors=['#7fb7ff','#ff985c','#6cffe3','#ff8778','#b69bff','#ffc55c']
+ const colors=['#7fb7ff','#ff985c','#6cffe3','#ff8778','#b69bff','#ffc55c','#6cffe3','#ff8778']
  let tone=colors[type]
  for(let i=0;i<175;i++){let x=rand()*330-165,y=rand()*168-84;dot(x,y,rand()*.79,tone+(rand()<.18?'77':'33'))}
  function ball(x,y,r,col){
@@ -70,6 +72,30 @@ function art(canvas,type){
  let [x,y]=a,[u,v]=b,z=Math.hypot(u-x,v-y),h=w*(y-v)/z/2,k=w*(u-x)/z/2
  line(a,b,gradient(x-h,y-k,x+h,y+k,c),w)}
  const silver=['#fff','#d9e5f2','#506584'],red=['#ffb9ac','#ef4735','#6e1120'],blue=['#bcdfff','#3379ee','#0b2755'],purple=['#e6d7ff','#9b70f7','#391b75'],carbon=['#acbfdc','#52647f','#111827']
+ if(type===6){
+  const curve=Array.from({length:241},(_,j)=>{
+   const x=j-120
+   return [x,16+43/(1+Math.exp(-x/12))-90*Math.exp(-((x/39)**2))]
+  })
+  g.setLineDash([4,5])
+  for(const [x,y,u] of [[-120,16,92],[0,-55,92],[0,59,120]])line([x,y],[u,y],'#9ed5ef77')
+  g.setLineDash([])
+  path([...curve,[120,80],[-120,80]],null,0,gradient(0,-65,0,80,['#42d9d560','#42d9d500']))
+  g.shadowColor=tone;g.shadowBlur=15;path(curve,tone,3);g.shadowBlur=0
+  for(const [x,y] of [curve[0],curve[110],curve[240]])ball(x,y,7,silver)
+  line([82,-55],[82,16],'#d3f9ff',2)
+  path([[77,-48],[82,-55],[87,-48]],'#d3f9ff',2)
+ }
+ if(type===7){
+  for(const sign of [-1,1]){
+   const y=sign*10
+   line([-sign*48,-y],[sign*48,-y],'#ffbfb4',3)
+   path([[sign*36,-y-10*sign],[sign*48,-y],[sign*36,-y+10*sign]],'#ffbfb4',3)
+  }
+  for(const x of [-104,104])glow(x,0,70,tone)
+  rod([-116,-17],[-93,17],11);ball(-116,-17,24,red);ball(-93,17,24,red)
+  ball(97,-40,24,red);ball(111,40,24,red)
+ }
  if(type===0){
  // A pair of sampled lobes, with a common nodal plane.
  g.rotate(-.34)
