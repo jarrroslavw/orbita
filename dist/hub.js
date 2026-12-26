@@ -3,7 +3,7 @@ const labGroups=[
  {title:'Практикум',art:0,tone:'109 170 255',keys:[],lessons:[
   ['h2','Связь в H₂'],['atom','Орбитали'],['hybrid','Гибридизация'],['salt','Растворение NaCl'],
   ['complex','Аквакомплекс'],['cell','Элемент Даниэля'],['rate','Кинетика']]},
- {title:'Растворы',art:1,tone:'255 133 76',keys:['vessel','acids','titrate','graph']},
+ {title:'Растворы',art:1,tone:'255 133 76',keys:['virtual','vessel','acids','titrate','graph']},
  {title:'Равновесия и константы',art:7,tone:'246 107 108',keys:['bank','mine','system','constants']},
  {title:'Осадки и комплексы',art:4,tone:'176 146 255',keys:['solid','carbon','complexes']},
  {title:'Состав веществ',art:5,tone:'245 192 101',keys:['formula','passport','units']},

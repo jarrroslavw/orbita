@@ -35,3 +35,14 @@
 .turn{background:#1b2b40;color:#bedbff;padding:6px 10px;margin-left:6px}
 .amountGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}.amountGrid label{margin:0;overflow-wrap:anywhere}
 #answer{margin-top:16px}#answer table{font-variant-numeric:tabular-nums}
+
+.glassPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.glass{text-align:center;background:linear-gradient(155deg,#1d304b,#111d2d);padding:16px 6px 4px;border:1px solid #334661;border-radius:18px;font-variant-numeric:tabular-nums}
+.glass svg{display:block;width:100%;max-width:245px;margin:6px auto}
+.glass text{fill:#bedaff;stroke:none;font:12px monospace}
+.glass strong{color:#96dbff;font-size:21px;font-weight:500}
+#pipette button[type=button],#backStep,#nextStep,#wash{background:#1b2b40;color:#bedbff}
+#demoStep{background:#94e4c9;width:100%}
+#virtualStatus{color:#ffbe94}
+#surface button:disabled{opacity:.55;cursor:default}
+@media(max-width:480px){.glass p{font-size:12px}.glass strong{font-size:17px}}

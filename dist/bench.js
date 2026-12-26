@@ -39,7 +39,7 @@ function route(){
  window.scrollTo(0,0)
  if(active==='home')return
  const bank=['bank','mine','system'].includes(active)
- $('#project').hidden=bank
+ $('#project').hidden=bank||active==='virtual'
  const group=labGroups.find(g=>g.keys.includes(active))
  $('#labTitle').textContent=group.title
  const items=group.keys.map(id=>[id,pages[id]||[id==='bank'?'Банк равновесий':id==='mine'?'Мои реакции':'Решатель']])
