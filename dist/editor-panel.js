@@ -71,6 +71,8 @@ const editorPanel=(()=>{
   const q=atoms.reduce((s,a)=>s+(a[4]||0),0)
   $('sceneLayer').hidden=!n
   depth.hidden=!n
+  $('drawBond').hidden=n<2
+  if(n<2)$('drawBond').setAttribute('aria-pressed','false')
   $('sceneCounts').textContent='Атомов '+n+' · связей '+draft.bonds.length+' · заряд '+(q>0?'+':'')+q
   $('sceneTip').textContent=!n?'Начни с выбора элемента':two?'Выбрана пара атомов':'Тяни фон для вращения · Клик по связи меняет её порядок'
   $('selectionTitle').textContent=two?'Пара атомов':v?'Выбранный атом':'Выделение'
@@ -87,7 +89,7 @@ const editorPanel=(()=>{
   $('atomStats').textContent=stats
   $('atomFields').hidden=!v||two
   $('atomActions').hidden=!v||two
-  $('orderPanel').hidden=!v
+  $('orderPanel').hidden=!n
   $('pick').textContent=two?'Новый атом присоединится к '+labelFor(k)+'.':''
   $('bondPanel').hidden=!two
   $('disconnect').hidden=$('disconnect').disabled=!bond
@@ -110,4 +112,161 @@ const editorPanel=(()=>{
   if(e.key==='Escape'&&!drag)select([])
  })
  return {mount,sync,material,select,moving,setCenter,initialCenter,depthActive}
+})()
+
+// Coordinates are CSS pixels. The canvas already accounts for the device pixel ratio.
+const assembly = (() => {
+  const tool = $('drawBond')
+  let gesture = null
+  let suppressClick = false
+  $('palettePanel').addEventListener('click',e => {
+    if (suppressClick && e.detail) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    }
+    suppressClick = false
+  },true)
+  const linking = () => tool.getAttribute('aria-pressed') === 'true'
+  tool.onclick = () => tool.setAttribute('aria-pressed', String(!linking()))
+
+  function project(point) {
+    const [x,y,z] = point.map((value,i) => value - anchor.C[i])
+    const depth = z*Math.cos(angle) - x*Math.sin(angle)
+    return {
+      x: anchor.W/2 + viewScale*(x*Math.cos(angle) + z*Math.sin(angle)),
+      y: anchor.H/2 + (anchor.W < 560 ? 13 : 0) - viewScale*(y*Math.cos(tilt) - depth*Math.sin(tilt))
+    }
+  }
+
+  function onPlane(x,y) {
+    const right = (x - anchor.W/2)/viewScale
+    const up = (anchor.H/2 + (anchor.W < 560 ? 13 : 0) - y)/viewScale
+    return [
+      anchor.C[0] + right*Math.cos(angle) + up*Math.sin(tilt)*Math.sin(angle),
+      anchor.C[1] + up*Math.cos(tilt),
+      anchor.C[2] + right*Math.sin(angle) - up*Math.sin(tilt)*Math.cos(angle)
+    ]
+  }
+
+  function preview(e) {
+    const rect = canvas.getBoundingClientRect()
+    const x = e.clientX - rect.left, y = e.clientY - rect.top
+    if (x < 0 || x >= rect.width || y < 0 || y >= rect.height || !anchor) return null
+    const target = atomAt(x,y)
+    const {source,z,order} = gesture
+    if (source != null) {
+      const valid = target && target.i !== source && !neighbors(source).some(b => b[0] === target.i || b[1] === target.i)
+      return {start:positions[source], end:target || {x,y}, target, valid}
+    }
+    const point = target ? neighborPoint(target.i,z,order) : onPlane(x,y)
+    return {start:target, end:project(point), target, point, valid:true}
+  }
+
+  function paint() {
+    if (!gesture?.preview) return
+    const {start,end,target,valid} = gesture.preview
+    ctx.save()
+    ctx.strokeStyle = valid ? '#ffad81' : '#a7b5c8'
+    ctx.lineWidth = 2
+    if (start) {
+      ctx.setLineDash([6,4])
+      ctx.beginPath()
+      ctx.moveTo(start.x,start.y)
+      ctx.lineTo(end.x,end.y)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+    if (target) {
+      ctx.beginPath()
+      ctx.arc(target.x,target.y,target.r+6,0,2*Math.PI)
+      ctx.stroke()
+    }
+    if (gesture.z) {
+      ctx.globalAlpha = .68
+      ctx.fillStyle = palette(gesture.z)
+      ctx.beginPath()
+      ctx.arc(end.x,end.y,Math.max(10,viewScale*(gesture.z===1?.23:gesture.z===6?.36:.39)),0,2*Math.PI)
+      ctx.fill()
+      ctx.stroke()
+      ctx.globalAlpha = 1
+      ctx.fillStyle = '#101828'
+      ctx.font = 'bold 14px system-ui'
+      ctx.textAlign = 'center'
+      ctx.fillText(sym(gesture.z),end.x,end.y+5)
+    }
+    ctx.restore()
+  }
+
+  function cancel() {
+    if (!gesture) return
+    const {handle,id} = gesture
+    gesture = null
+    if (handle.hasPointerCapture(id)) handle.releasePointerCapture(id)
+    invalidate()
+  }
+
+  function start(e,options) {
+    if (mode !== 'build' || drag || gesture || e.button !== 0 || !e.isPrimary) return
+    spin = false
+    $('spin').classList.remove('on')
+    const handle = e.target
+    suppressClick = false
+    gesture = {handle,id:e.pointerId,x:e.clientX,y:e.clientY,order,...options}
+    handle.setPointerCapture(e.pointerId)
+  }
+
+  $('palettePanel').addEventListener('pointerdown', e => {
+    if (e.isPrimary) suppressClick = false
+    const button = e.target.closest('#quick button, #attach')
+    if (button) start(e,{z:button === $('attach') ? element : +button.dataset.z})
+  })
+  canvas.addEventListener('pointerdown', e => {
+    if (mode !== 'build' || !linking()) return
+    const atom = atomAt(e.offsetX,e.offsetY)
+    if (!atom) return
+    e.stopImmediatePropagation()
+    start(e,{source:atom.i})
+  },true)
+  window.addEventListener('pointermove', e => {
+    if (gesture?.id !== e.pointerId) return
+    if (Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>4) suppressClick = true
+    gesture.preview = preview(e)
+    invalidate()
+  },true)
+  window.addEventListener('pointerup', e => {
+    if (gesture?.id !== e.pointerId) return
+    const {source,z,order} = gesture
+    const pending = preview(e)
+    if (pending) suppressClick = true
+    cancel()
+    if (!pending?.valid || mode !== 'build') return
+    const index = pending.target?.i
+    change(() => {
+      if (source != null) {
+        draft.bonds.push([source,index,order])
+        picked = [source,index]
+        picked.forEach(check)
+      } else {
+        picked = [insertAtom(index,z,order,pending.point)]
+        anchor.n = draft.atoms.length
+      }
+    })
+  },true)
+  for (const event of ['pointercancel','lostpointercapture']) {
+    window.addEventListener(event,e => {
+      if (gesture?.id !== e.pointerId) return
+      suppressClick = true
+      cancel()
+    },true)
+  }
+  window.addEventListener('keydown',e => {
+    if (e.key === 'Escape' && gesture) {
+      e.preventDefault()
+      suppressClick = true
+      cancel()
+    }
+  },true)
+  window.addEventListener('blur',cancel)
+  window.addEventListener('hashchange',cancel)
+  return {paint}
 })()

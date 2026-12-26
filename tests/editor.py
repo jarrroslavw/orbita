@@ -82,6 +82,128 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     page.click('#database')
     page.wait_for_selector('#fitLayer #fitStyle')
     assert not page.is_visible('#editBar')
+    # Enter the editor from two independent records and return from the 3D analysis.
+    for cid,width in [(2519,1440),(962,390)]:
+        page.set_viewport_size({'width':width,'height':844})
+        page.goto(base+f'#db?cid={cid}')
+        page.wait_for_selector(f'#source:has-text("{cid}")')
+        page.select_option('#fitCenter',index=0)
+        original=page.evaluate('JSON.stringify(selected.atoms)')
+        page.click('#edit')
+        page.wait_for_selector('#build')
+        page.click('#studioModel')
+        page.wait_for_selector('.studioData')
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#viewport canvas:visible')
+        assert original==page.evaluate('JSON.stringify(draft.atoms)')
+
+    def scene(index=None,offset=0):
+        page.wait_for_function('positions.length===draft.atoms.length && !queued')
+        return page.evaluate("""([index,offset])=>{
+            const r=canvas.getBoundingClientRect()
+            const p=positions[index] || {x:r.width/2+offset,y:r.height/2}
+            return [r.left+p.x,r.top+p.y]
+        }""",[index,offset])
+
+    def draw(handle,destination,abort=False):
+        if isinstance(handle,str):
+            button=page.locator(handle)
+            button.scroll_into_view_if_needed()
+            box=button.bounding_box()
+            handle=[box['x']+box['width']/2,box['y']+box['height']/2]
+        page.mouse.move(*handle)
+        page.mouse.down()
+        page.mouse.move(*destination(),steps=4)
+        if abort:
+            page.keyboard.press('Escape')
+        page.mouse.up()
+
+    page.set_viewport_size({'width':1440,'height':900})
+    page.evaluate('()=>{angle=.72;tilt=-.5;zoom=1.2;invalidate()}')
+    draw('#quick button:text-is("H")',lambda:scene(0))
+    assert page.evaluate('draft.atoms.length===4 && draft.bonds.length===3')
+    assert original==page.evaluate('JSON.stringify(selected.atoms)')
+    assert original==page.evaluate('JSON.stringify(draft.atoms.slice(0,3))')
+    page.click('#blank')
+    draw('#quick button:text-is("O")',scene)
+    for _ in range(2):
+        draw('#quick button:text-is("H")',lambda:scene(0))
+    assert page.evaluate('formula()')=='H₂O'
+    snapshot='JSON.stringify([draft,past,future,localStorage.getItem("orbita.draft1")])'
+    previous=page.evaluate(snapshot)
+    draw('#attach',lambda:scene(0),abort=True)
+    draw('#attach',lambda:(2,2))
+    for event in ('pointercancel','lostpointercapture'):
+        page.locator('#attach').hover()
+        page.mouse.down()
+        page.mouse.move(*scene(0),steps=3)
+        page.dispatch_event('#attach',event,{'pointerId':1})
+        page.mouse.up()
+        assert page.evaluate(snapshot)==previous
+    assert page.evaluate(snapshot)==previous
+    page.click('#blank')
+    draw('#quick button:text-is("C")',lambda:scene(None,-75))
+    draw('#quick button:text-is("C")',lambda:scene(None,75))
+    assert page.evaluate('draft.bonds.length')==0
+    page.click('#drawBond')
+    page.click('#orders button:nth-child(2)')
+    draw(scene(0),lambda:scene(1))
+    assert page.evaluate('draft.bonds')==[[0,1,2]]
+    previous=page.evaluate(snapshot)
+    draw(scene(1),lambda:scene(0))
+    draw(scene(0),lambda:scene(0))
+    assert page.evaluate(snapshot)==previous
+    page.click('#undo')
+    assert page.evaluate('draft.bonds.length')==0
+    page.click('#redo')
+    assert page.evaluate('draft.bonds')==[[0,1,2]]
+    page.click('#undo')
+    page.click('#orders button:nth-child(1)')
+    draw(scene(0),lambda:scene(1))
+    page.click('#drawBond')
+    draw('#quick button:text-is("O")',lambda:scene(1))
+    page.click('#saturate')
+    assert page.evaluate('formula()')=='C₂H₆O',page.evaluate('[formula(),draft,order]')
+    saved=page.evaluate('JSON.stringify(draft)')
+    page.reload()
+    page.wait_for_selector('#build')
+    assert saved==page.evaluate('JSON.stringify(draft)')
+    page.select_option('#elem','118')
+    draw('#attach',lambda:scene(None,-160))
+    assert page.evaluate('draft.atoms.at(-1)[0]')==118
+    mol = ('Sample\nOrbita 3D\n\n  2  1  0  0  0  0            999 V2000\n'
+           '0 0 0 Si 0 0\n1.6 0 0 F 0 0\n  1  2  1\nM  END\n')
+    page.set_input_files('#file',dict(name='sample.mol',mimeType='chemical/x-mdl-molfile',
+                                      buffer=mol.encode()))
+    page.wait_for_function('draft.atoms[0][0] === 14')
+    draw('#quick button:text-is("H")',lambda:scene(0))
+    assert page.evaluate('draft.bonds')==[[0,1,1],[0,2,1]]
+    for width in (320,390):
+        mobile=browser.new_page(viewport={'width':width,'height':844},has_touch=True,
+                                device_scale_factor=2,reduced_motion='reduce')
+        mobile.goto(base+'#build')
+        mobile.wait_for_selector('#quick button')
+        mobile.locator('#blank').click()
+        mobile.locator('#elem').select_option('8')
+        mobile.locator('#attach').focus()
+        mobile.keyboard.press('Enter')
+        mobile.wait_for_function('draft.atoms.length===1 && draft.atoms[0][0]===8 && positions.length===1')
+        button=mobile.locator('#quick button:text-is("H")')
+        button.evaluate("el=>el.scrollIntoView({block:'end'})")
+        mobile.wait_for_function('!queued')
+        box=button.bounding_box()
+        point=mobile.evaluate("""()=>{
+            const r=canvas.getBoundingClientRect()
+            return {x:r.left+positions[0].x,y:r.top+positions[0].y}
+        }""")
+        session=mobile.context.new_cdp_session(mobile)
+        for event,points in [('touchStart',[dict(x=box['x']+10,y=box['y']+10)]),
+                             ('touchMove',[point]),('touchEnd',[])]:
+            session.send('Input.dispatchTouchEvent',{'type':event,'touchPoints':points})
+        mobile.wait_for_function('draft.atoms.length===2',timeout=4000)
+        assert mobile.evaluate('draft.bonds')==[[0,1,1]]
+        assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        mobile.close()
     assert not errors,errors
     browser.close()
     print('Editor actions and responsive canvas OK')
