@@ -21,7 +21,7 @@ pages.formula=['Состав',s=>tool('Разбор формулы',field('f','�
  (x.inside?'<p>Группа в скобках '+esc(x.inside)+'</p>':'')+table(['Состав','Атомы','г/моль','ω, %'],x.parts.map(p=>[p.key,p.n,num(p.m),num(100*p.m/x.mass)]))+
  '<p>Массы из таблицы PubChem в Orbita. Для радиоактивных элементов без стандартной массы значение условно. Масса электронов не учитывается.</p><a href="./#table">Таблица элементов →</a>'
 },'Примеры: [Co(NH3)6]Cl3, NH4+, Fe^3+, [Fe(CN)6]3−, ¹³CH4. Поддержаны ²H, ¹³C, ¹⁵N, ¹⁸O. Вода отделяется знаком ·.')]
-function route(){
+function route(event,virtualSteps){
  const [key,query]=location.hash.slice(1).split('?')
  $('#projectLink').hidden=true
  $('#projectStatus').textContent=''
@@ -46,7 +46,7 @@ function route(){
  $('#instruments').innerHTML=items.map(([id,[label]])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</a>').join('')
  if(active==='system')return systemScreen(new URLSearchParams(query))
  if(bank)return openBank(active,new URLSearchParams(query))
- pages[active][1](new URLSearchParams(query))
+ pages[active][1](new URLSearchParams(query),virtualSteps)
  inspectCalculation(active)
 }
 window.addEventListener('DOMContentLoaded',()=>{renderLabHome();fetch('elements.json').then(r=>r.json()).then(data=>{Chem.setElements(data);window.onhashchange=route;route()}).catch(e=>{ $('#labHome').hidden=true;$('#workspace').hidden=false;$('#surface').textContent='Ошибка запуска. '+e.message })})
