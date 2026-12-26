@@ -85,3 +85,28 @@ const phosphate=[534,4256,4264,4272].map(n=>reaction('minteq.v4:'+n))
 const phosph=aq(phosphate,{'H2PO4-(aq)':.01,'Na+(aq)':.01},{spectators:[S('Na+')]})
 const h=10**-ph(phosph),weights=[1,h*10**12.375,h*h*10**19.573,h**3*10**21.721]
 near(h+.01,10**-13.997/h+.01*(3+2*weights[1]+weights[2])/weights.reduce((a,b)=>a+b),1e-12)
+load('phases')
+const phases=run('phaseSystem')
+const chlor=reaction('minteq.v4:11412'),brom=reaction('minteq.v4:11524')
+const ions={'Ag+(aq)':.002,'Cl-(aq)':.001,'Br-(aq)':.001}
+const two=phases([chlor,brom],ions)
+const silver=Math.sqrt(10**-9.75+10**-12.3)
+near(value(two,'Ag+(aq)'),silver,1e-12)
+assert.ok(two.phases.every(p=>p.n>0&&Math.abs(p.si)<1e-8))
+near(two.phases[0].n+two.phases[1].n+silver,.002)
+const salt=chlor.parts[0].s.id
+for(const n of [1e-7,.01]){
+ const q=phases([chlor],{[salt]:n})
+ near(value(q,'Ag+(aq)'),Math.min(n,Math.sqrt(10**-9.75)),1e-12)
+ near(q.phases[0].n+value(q,'Ag+(aq)'),n,1e-12)
+}
+const carbonates=[212,235,242,975,970].map(n=>reaction('phreeqc:'+n))
+const both=phases(carbonates,{'Ca+2(aq)':.002,'CO3-2(aq)':.002})
+assert.equal(both.phases[0].n,0)
+assert.ok(both.phases[1].n>0)
+near(both.phases[0].si,-.111873524)
+const ag=[534,3416,3424,3432,2094,2102,2110,2118,11412].map(i=>reaction('minteq.v4:'+i))
+const remaining=n=>phases(ag,{[salt]:.001,'NH3(aq)':n}).phases[0].n
+assert.ok(remaining(.0001)>remaining(.01))
+assert.equal(remaining(.1),0)
+console.log('Phase selection and dissolution OK')

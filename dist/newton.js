@@ -7,7 +7,7 @@ function equilibriumNewton(particles,reactions,initial,offsets={},fixed={}){
  const targets=reactions.map(r=>r.k-r.parts.reduce((s,p)=>s+p.nu*(fixed[p.s.id]??0),0))
  const pure=particles.map(s=>s.phase==='s')
  const scale=Math.max(...initial,1e-7)
- const x0=initial.map((v,i)=>pure[i]?v/scale:Math.log10(v||Math.min(scale,1e-4)))
+ const x0=initial.map((v,i)=>pure[i]?v/scale:Math.log10(v>0?v:Math.min(scale,1e-4)))
  const logA=x=>x.map((v,i)=>pure[i]?0:v+(offsets[particles[i].id]??0))
  function evaluate(x,goals){
   const n=x.map((v,i)=>pure[i]?v*scale:10**v)
