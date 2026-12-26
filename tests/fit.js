@@ -1,0 +1,30 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const read=name=>fs.readFileSync(__dirname+'/../dist/'+name+'.js','utf8')
+const {inspect,shapes}=vm.runInNewContext(read('local-shapes')+';'+read('fit')+';geometryFit')
+const record=vs=>({dim:3,atoms:[[6,0,0,0,0],...vs.map(v=>[1,...v,0])],bonds:vs.map((_,i)=>[i+1,0,1])})
+for(const {id,sites} of shapes){
+ for(let shift=0;shift<sites.length;shift++){
+  const vectors=sites.map((_,i)=>{
+   const [x,y,z]=sites[(i+shift)%sites.length]
+   return [-y,.6*x-.8*z,.8*x+.6*z]
+  }).reverse()
+  const result=inspect(record(vectors),0)
+  const fit=result.fits[0]
+  assert.equal(fit.id,id)
+  assert.ok(fit.rms<1e-5)
+  fit.aligned.forEach((v,i)=>assert.ok(Math.hypot(...v.map((x,j)=>x-vectors[i][j]))<1e-6,id+' '+shift))
+ }
+}
+assert.ok(inspect(record([[0,0,0],[0,1,1]]),0).error)
+assert.ok(inspect({...record([[0,1,0],[0,-1,0]]),from2D:true},0).error)
+assert.ok(inspect(record([[1,0,0]]),0).error)
+const bent=inspect(record([[1,0,0],[Math.cos(1.8),Math.sin(1.8),0]]),0)
+assert.ok(Math.abs(bent.fits[0].rms-(Math.acos(-1/3)-1.8)*180/Math.PI)<1e-6)
+console.log('Geometry fits OK')
+const {completeFrame}=vm.runInNewContext(read('local-shapes')+';'+read('fit')+';geometryFit')
+for(const [id,n] of [['bend',3],['bent',4],['pyramid',4]]){
+ const frame=completeFrame(shapes.find(s=>s.id===id).sites,n)
+ assert.equal(frame.length,n)
+ for(const a of frame)for(const b of frame)
+  assert.ok(Math.abs(a.reduce((s,x,k)=>s+x*b[k],0)-(a===b?1:-1/(n-1)))<1e-8)
+}

@@ -19,3 +19,16 @@
 #lesson[data-scene=hybrid] .studioOpen:after{content:'Гибридизация и формы AXₘEₙ ↗'}
 #lesson[data-scene=complex] .studioOpen:after{content:'Координационные полиэдры ↗'}
 @media(max-width:720px){#studio .studioGrid{display:block}#studio .studioScene{min-height:0;height:32dvh}#studio .studioPanel{padding:14px;gap:9px}#studio .studioHead{padding:8px 14px}}
+#fitLayer{margin:8px 0;border:1px solid #32515e;border-radius:13px;background:#101c28;color:#deedff;font:14px/1.4 system-ui;min-width:0}
+#fitLayer summary{cursor:pointer;padding:10px 13px;color:#89eddb}
+#fitLayer .fitControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px;align-items:end}
+#fitLayer label{font:13px system-ui;color:#b1c7dd;min-width:0}
+#fitLayer select,#fitLayer button{width:100%;min-width:0;margin-top:4px;padding:8px;border-radius:9px;background:#17283a;border:1px solid #405675;font:14px system-ui;color:#e8efff}
+#fitLayer :disabled{opacity:.52}
+#fitLayer strong{display:block;padding:10px 12px 2px;font-size:16px;color:#ffc28e}
+#fitLayer p{font-size:13px;color:#afc0d4;margin:5px 12px 12px}
+#fitSummary{max-height:225px;overflow:auto}
+#fitAngles table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#fitAngles td,#fitAngles th{padding:5px;text-align:right;font-size:13px;border-bottom:1px solid #273950}
+#fitAngles tr>:first-child{text-align:left}
+@media(max-width:780px){#tools #work.editing article:has(#fitLayer[open]){position:relative;top:0}#fitLayer button{font-size:12px;padding:5px}}
