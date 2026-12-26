@@ -50,3 +50,38 @@ const ammonia=[reaction('minteq.v4:3416'),reaction('minteq.v4:3432')]
 assert.equal(audit([...ammonia,own('Ag+ + 2 NH3 = Ag(NH3)2^+',7.22)]).warnings.length,1)
 assert.throws(()=>audit([...ammonia,own('Ag+ + 2 NH3 = Ag(NH3)2^+',7.21)]))
 assert.equal(cases.filter(c=>c.reaction).length,3440)
+
+load('matrix')
+const alg=run('Algebra')
+const answer=alg.qr([[0,2,1],[1,-1,0],[1,1,2]],[4,-1,3])
+near(answer.x[1]-answer.x[0],1)
+near(answer.x[0]+answer.x[1]+2*answer.x[2],3)
+assert.throws(()=>alg.qr([[1,2],[2,4]],[1,2]))
+const water=own('H2O(l) = H+ + OH-',-14)
+const acid=own('CH3COOH = H+ + CH3COO-',Math.log10(1.8e-5))
+const species=audit([water,acid]).species.filter(s=>s.phase==='aq')
+const mat=alg.matrix([water,acid],species)
+assert.equal(mat.B.length,2)
+for(const v of mat.B)for(const r of mat.nu)near(alg.dot(v,r),0)
+
+load('newton')
+const aq=run('aqueousSystem')
+const value=(q,id)=>q.n[q.particles.findIndex(s=>s.id===id)]
+const ph=q=>-Math.log10(value(q,'H+(aq)'))
+near(ph(aq([water],{})),7)
+near(ph(aq([water,acid],{'CH3COOH(aq)':.01})),3.3816,.001)
+assert.throws(()=>aq([water,acid],{}))
+assert.throws(()=>aq([water],{'H+(aq)':1e-3}))
+const weak=own('HAuCl4 = H+ + AuCl4^-',-40)
+near(value(aq([weak],{'HAuCl4(aq)':.01}),'H+(aq)'),1e-21,1e-30)
+for(const concentration of [1e-9,1e-6,.001,.1]){
+ const r=aq([water,acid],{'CH3COOH(aq)':concentration})
+ near(value(r,'CH3COOH(aq)')+value(r,'CH3COO-(aq)'),concentration,concentration*1e-8)
+ assert.ok(r.mass<1e-8&&r.action<1e-7&&r.charge<1e-8)
+}
+console.log('Newton, trace amounts and balances OK')
+
+const phosphate=[534,4256,4264,4272].map(n=>reaction('minteq.v4:'+n))
+const phosph=aq(phosphate,{'H2PO4-(aq)':.01,'Na+(aq)':.01},{spectators:[S('Na+')]})
+const h=10**-ph(phosph),weights=[1,h*10**12.375,h*h*10**19.573,h**3*10**21.721]
+near(h+.01,10**-13.997/h+.01*(3+2*weights[1]+weights[2])/weights.reduce((a,b)=>a+b),1e-12)

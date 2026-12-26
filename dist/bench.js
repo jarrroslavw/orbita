@@ -29,21 +29,22 @@ function route(){
   if(!$('#surface section')){history.replaceState(null,'','#formula');route()}
   return openProject(new URLSearchParams(query).get('state'))
  }
- const active=Object.hasOwn(pages,key)?key:['bank','mine'].includes(key)?key:'home'
+ const active=Object.hasOwn(pages,key)?key:['bank','mine','system'].includes(key)?key:'home'
  activeWorker?.terminate()
  lastExperiment=null
  $('#surface').replaceChildren()
  $('#labHome').hidden=active!=='home'
  $('#workspace').hidden=active==='home'
- document.title='Orbita · '+(pages[active]?.[0]||({home:'Химическая лаборатория',bank:'Банк равновесий',mine:'Мои реакции'})[active])
+ document.title='Orbita · '+(pages[active]?.[0]||({home:'Химическая лаборатория',bank:'Банк равновесий',mine:'Мои реакции',system:'Решатель'})[active])
  window.scrollTo(0,0)
  if(active==='home')return
- const bank=active==='bank'||active==='mine'
+ const bank=['bank','mine','system'].includes(active)
  $('#project').hidden=bank
  const group=labGroups.find(g=>g.keys.includes(active))
  $('#labTitle').textContent=group.title
- const items=group.keys.map(id=>[id,pages[id]||[id==='bank'?'Банк равновесий':'Мои реакции']])
+ const items=group.keys.map(id=>[id,pages[id]||[id==='bank'?'Банк равновесий':id==='mine'?'Мои реакции':'Решатель']])
  $('#instruments').innerHTML=items.map(([id,[label]])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</a>').join('')
+ if(active==='system')return systemScreen(new URLSearchParams(query))
  if(bank)return openBank(active,new URLSearchParams(query))
  pages[active][1](new URLSearchParams(query))
  inspectCalculation(active)
