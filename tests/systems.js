@@ -85,3 +85,84 @@ const phosphate=[534,4256,4264,4272].map(n=>reaction('minteq.v4:'+n))
 const phosph=aq(phosphate,{'H2PO4-(aq)':.01,'Na+(aq)':.01},{spectators:[S('Na+')]})
 const h=10**-ph(phosph),weights=[1,h*10**12.375,h*h*10**19.573,h**3*10**21.721]
 near(h+.01,10**-13.997/h+.01*(3+2*weights[1]+weights[2])/weights.reduce((a,b)=>a+b),1e-12)
+load('gas')
+load('phases')
+const phases=run('phaseSystem')
+const chlor=reaction('minteq.v4:11412'),brom=reaction('minteq.v4:11524')
+const ions={'Ag+(aq)':.002,'Cl-(aq)':.001,'Br-(aq)':.001}
+const two=phases([chlor,brom],ions)
+const silver=Math.sqrt(10**-9.75+10**-12.3)
+near(value(two,'Ag+(aq)'),silver,1e-12)
+assert.ok(two.phases.every(p=>p.n>0&&Math.abs(p.si)<1e-8))
+near(two.phases[0].n+two.phases[1].n+silver,.002)
+const salt=chlor.parts[0].s.id
+for(const n of [1e-7,.01]){
+ const q=phases([chlor],{[salt]:n})
+ near(value(q,'Ag+(aq)'),Math.min(n,Math.sqrt(10**-9.75)),1e-12)
+ near(q.phases[0].n+value(q,'Ag+(aq)'),n,1e-12)
+}
+const carbonates=[212,235,242,975,970].map(n=>reaction('phreeqc:'+n))
+const both=phases(carbonates,{'Ca+2(aq)':.002,'CO3-2(aq)':.002})
+assert.equal(both.phases[0].n,0)
+assert.ok(both.phases[1].n>0)
+near(both.phases[0].si,-.111873524)
+const ag=[534,3416,3424,3432,2094,2102,2110,2118,11412].map(i=>reaction('minteq.v4:'+i))
+const remaining=n=>phases(ag,{[salt]:.001,'NH3(aq)':n}).phases[0].n
+assert.ok(remaining(.0001)>remaining(.01))
+assert.equal(remaining(.1),0)
+console.log('Phase selection and dissolution OK')
+
+const co2=own('CO2(g) = CO2(aq)',-1.468)
+const closed={volume:1,gasMode:'closed'}
+const gasFeed={'CO2(g)':.001}
+const sealed=phases([co2],gasFeed,closed)
+const KH=10**-1.468
+near(sealed.pressure,.001/(KH+1/(.08205736608*298.15)),1e-10)
+near(value(sealed,'CO2(g)')+value(sealed,'CO2(aq)'),.001,1e-12)
+const open={gasMode:'open',pressure:.00042}
+const vented=phases([co2],{},open)
+near(value(vented,'CO2(aq)'),KH*open.pressure,1e-12)
+assert.throws(()=>phases([co2],gasFeed,open))
+assert.throws(()=>phases([co2],gasFeed,{...closed,volume:0}))
+const rain=phases([co2,...carbonates.slice(0,3)],{},open)
+near(ph(rain),5.60,.03)
+console.log('Open and closed gas balances OK')
+
+const gasNetwork=[534,4600,4608,12625].map(i=>reaction('minteq.v4:'+i))
+const wet=phases(gasNetwork,{},open)
+near(ph(wet),5.60,.03)
+const dry=phases(gasNetwork,gasFeed,closed)
+near(['CO2(g)','HCO3-(aq)','CO3-2(aq)','H2CO3(aq)'].reduce((sum,id)=>sum+value(dry,id),0),.001,1e-10)
+console.log('Rain pH',ph(wet),ph(dry))
+
+load('activities')
+const solve=run('solveSystem'),curves=JSON.parse(read('temperature.json')).curves
+const control={'Ca+2(aq)':.001,'HCO3-(aq)':.002,'Na+(aq)':.002,'Cl-(aq)':.002}
+const davies={spectators:[S('Na+'),S('Cl-')],model:'davies'}
+const after=solve(carbonates,control,davies)
+const before=solve(carbonates.slice(0,3),control,{...davies,spectators:[...davies.spectators,S('Ca+2')]})
+const pHof=r=>-r.a[r.particles.findIndex(s=>s.id==='H+(aq)')]
+console.log('Reference comparison',pHof(before),after.phases.map(p=>[p.id,p.before,p.si,p.n]),pHof(after))
+near(pHof(before),8.254825795,.001)
+near(after.phases[1].before,.500510106,.001)
+near(after.phases[0].before,.388636582,.001)
+near(pHof(after),7.794760673,.001)
+near(after.phases[1].n,.0000552479059,2e-7)
+near(after.phases[0].si,-.111873524,.001)
+const hot=solve([reaction('phreeqc:212')],{},{T:323.15,curves})
+near(pHof(hot),6.63,.02)
+const saltIons={'Ag+(aq)':.001,'Cl-(aq)':.001}
+const sit=solve([chlor],saltIons,{model:'sit'})
+const g=-.509*Math.sqrt(sit.I)/(1+1.5*Math.sqrt(sit.I))+.031*sit.I
+near(2*(Math.log10(value(sit,'Ag+(aq)'))+g),-9.75)
+assert.throws(()=>solve([brom],{'Br-(aq)':.001,'Ag+(aq)':.001},{model:'sit'}),/параметр/)
+assert.throws(()=>solve([chlor],saltIons,{model:'extended'}),/размер/)
+assert.throws(()=>solve([chlor],saltIons,{T:308.15,curves}),/зависимости/)
+const ext=solve(carbonates,control,{...davies,model:'extended'})
+assert.ok(ext.used.length>=6&&ext.error<1e-11)
+assert.throws(()=>solve(carbonates,control,{...davies,model:'limit'}),/ограничена/)
+const pure=solve([water],{},{model:'limit'})
+near(pHof(pure),7)
+const van=run('adjustConstant')(reaction('minteq.v4:3416'),313.15,curves)
+near(van.k,-9.244+52000*(1/298.15-1/313.15)/8.314462618/Math.LN10)
+console.log('Nonideality and temperature OK')

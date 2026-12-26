@@ -51,6 +51,16 @@ if __name__ == '__main__':
                     (analytic is None or math.isfinite(analytic)),(name,line))
     calcite=next(row for row in bank['records']['phreeqc'] if row[1]=='Calcite')
     require(calcite[3]==-8.45 and abs(calcite[4]+8.447933552)<1e-8,'Calcite polynomial')
+    curves=json.loads((DIST/'temperature.json').read_bytes())
+    require(curves['revision']==REV and len(curves['curves'])==1631,'Temperature data')
+    t=298.15
+    for name,rows in bank['records'].items():
+        for line,phase,eq,k,analytic in rows:
+            if analytic is None:
+                continue
+            a=curves['curves'][f'{name}:{line}']
+            calculated=math.fsum(c*x for c,x in zip(a,[1,t,1/t,math.log10(t),t**-2,t*t]))
+            require(abs(calculated-analytic)<1e-8,(name,line))
     print('Equilibrium data OK')
     from assets import update
     update(check=True)

@@ -29,6 +29,7 @@
 #preview{margin:14px 0;color:#ffbe94}#bankStatus{color:#8edfc1}
 @media(min-width:1000px){#surface:has(#bankRows) section:not(:has(form)){position:sticky;top:16px}}
 
+#coeff{display:block;width:100%;margin-top:5px;border:1px solid #334056;background:#111b2b;color:inherit;padding:12px;border-radius:12px;font:inherit}
 .choice{display:flex;align-items:center;gap:10px;font-size:16px;margin-bottom:3px}.choice input{width:18px;height:18px;flex-shrink:0;margin:0}
 #pick>div{border-top:1px solid #293546;margin:12px 0;padding-bottom:8px}#pick small{font-size:12px;letter-spacing:0;text-transform:none}
 .turn{background:#1b2b40;color:#bedbff;padding:6px 10px;margin-left:6px}
