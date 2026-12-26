@@ -198,3 +198,18 @@ assert.throws(()=>step(mixed,dose('NaCl',180)))
 assert.throws(()=>step(mixed,dose('NaCl',1,NaN)))
 assert.throws(()=>step(initial,{op:'filter',at:0}))
 console.log('Virtual lab OK',mixed[0].solid,ammoniaLab[0].ph,acidLab[0].solid)
+
+for(const f of Object.keys(lab.stocks))step(initial,dose(f,5,f==='H2O'?0:.01))
+const custom=step(initial,dose('MgCl2 = Mg^2+ + Cl-'))
+near(custom[0].total['Cl-'],.1)
+assert.throws(()=>step(initial,dose('MgCl2 = Na+ + Cl-')))
+const neutral=step(step(initial,dose('HCl')),dose('NaOH'))
+near(neutral[0].ph,13.997/2,1e-6)
+for(const [a,b,name] of [['BaCl2','Na2SO4','BaSO4'],['CaCl2','NaF','CaF2'],['CaCl2','Na2CO3','CaCO3'],['AgNO3','KI','AgI'],['AgNO3','KBr','AgBr'],['Pb(NO3)2','KI','PbI2']]){
+ const s=step(step(initial,dose(a,10,.05)),dose(b,10,.05))
+ assert.ok(s[0].solids[name]>0,name)
+ const f=step(s,{op:'filter',at:0})
+ near(f[0].filters[name],s[0].solids[name])
+ near(f[0].solid,0)
+}
+console.log('Free solution bench OK')

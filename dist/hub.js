@@ -12,9 +12,10 @@ const labGroups=[
 function renderLabHome(){
  const names={system:'Решатель',vessel:'Сосуд',bank:'Банк равновесий',mine:'Мои реакции',constants:'Константы aq-1',formula:'Разбор формулы',balance:'Баланс реакций'}
  $('#labTiles').innerHTML=labGroups.map(g=>{
-  const items=g.lessons||g.keys.map(k=>[k,names[k]||pages[k][0]])
+  const items=g.lessons?.slice()||g.keys.map(k=>[k,names[k]||pages[k][0]])
+  if(g.lessons)items.push(['atlas?explore=1','Разбор молекул'])
   const href=id=>(g.lessons?'./#':'#')+id
   return '<div class="portal" style="--tone:'+g.tone+'"><a href="'+href(items[0][0])+'"><div class="illustration"><canvas width="840" height="400" aria-hidden="true"></canvas></div><h2>'+g.title+'</h2></a><div class="shortcuts">'+items.map(([k,label])=>'<a href="'+href(k)+'">'+label+'</a>').join('')+'</div></div>'
  }).join('')
- document.querySelectorAll('#labTiles canvas').forEach((el,i)=>window.orbitaArt(el,labGroups[i].art))
+ document.querySelectorAll('#labTiles canvas').forEach((el,i)=>window.orbitaArt(el,8+i))
 }

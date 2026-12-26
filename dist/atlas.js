@@ -1,4 +1,4 @@
-let library=[],facet=0,count=24,sv=0,restoreAtlas=false
+let exploreMolecules=false,library=[],facet=0,count=24,sv=0,restoreAtlas=false
 const options=['Все','3D','2D','Кристаллы COD →','Лиганды RCSB','PubChem']
 function ligand(id,s){
 let m=parseMol(s),counts={}
@@ -35,9 +35,13 @@ Array.from($('facets').children).forEach((b,i)=>b.classList.toggle('on',i===face
 $('hits').textContent=arr.length?'Структур в подборке · '+arr.length:'В подборке нет совпадений. Нажми «Искать» для поиска в базе.'
 $('cards').replaceChildren();$('nextCards').hidden=count>=arr.length
 for(let p of arr.slice(0,count)){let b=el('button');b.append(thumb(p),el('span',label(p)),el('em',sub(p.MolecularFormula)+' · '+p.dim+'D · '+(p.source||'PubChem')));b.onclick=()=>{
+if(exploreMolecules&&!p.cell)$('moleculeFocus').open=true
 sv=scrollY;restoreAtlas=true;queryID++;requestID++;selected=p;$('query').value='';list([p],'Выбрано из атласа');location.hash='db'};$('cards').append(b)}}
 function route(){
 let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'').split('?')[0]
+if(h==='atlas?explore=1'){
+ exploreMolecules=true;h='atlas';facet=1;count=24
+}else if(h==='atlas')exploreMolecules=false
 const crystal=h==='cod'||h.startsWith('cod?')
 const cid=h.startsWith('db?')?Number(new URLSearchParams(h.split('?')[1]).get('cid')):0
 const comparing=h==='compare'||h.startsWith('compare?')
@@ -66,7 +70,7 @@ $('gallery').hidden=!catalog
 if(crystal||comparing){$('db').hidden=true;requestID++;queryID++}
 cod.enter(crystal)
 let tab=crystal||comparing?'crystalTab':lesson?'learn':({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
-for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab)
+for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab||a.id==='atlas'&&['database','crystalTab'].includes(tab))
 if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2',new URLSearchParams(h.split('?')[1]))
 else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html?v=c3dff2b08f13'}
 else if(catalog)cards()

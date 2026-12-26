@@ -46,3 +46,19 @@
 #virtualStatus{color:#ffbe94}
 #surface button:disabled{opacity:.55;cursor:default}
 @media(max-width:480px){.glass p{font-size:12px}.glass strong{font-size:17px}}
+
+#quickHits button{display:block;width:100%;margin:4px 0;text-align:left;background:#182941;color:#c5e1ff;overflow-wrap:anywhere}
+#quickHits button:hover{background:#24426a}
+
+#surface:has(#pipette) article>details{border-top:1px solid #293546;padding:4px 0}
+#surface:has(#pipette) .outcome{color:#9fe0cf}
+@media(max-width:780px){
+ #workspace:has(#pipette) #instruments{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;margin-bottom:12px}
+ #surface:has(#pipette) article{display:contents}
+ #surface:has(#pipette) .glassPair{grid-row:1}
+ #surface:has(#pipette) section{grid-row:2}
+ #surface:has(#pipette){gap:10px}
+ #surface:has(#pipette) section h2{margin-bottom:10px}
+ .glass svg{max-height:122px}
+ .glass p{margin:5px 0}
+}

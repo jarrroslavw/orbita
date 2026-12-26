@@ -127,3 +127,18 @@
 #tools .related a:hover{color:#ffa479}
 #tools .coord strong{letter-spacing:normal}
 #tools .ruler .points{min-width:0}
+
+#top nav{overflow:visible}
+.atlasNav{position:relative}
+#atlas{display:block}
+#atlas:after{content:'';display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 2px 3px 9px}
+#atlas[aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:0}
+#atlasMenu{position:absolute;z-index:90;top:calc(100% + 9px);left:0;display:grid;min-width:225px;padding:7px;gap:3px;background:#121b2b;border:1px solid #34445a;border-radius:20px;box-shadow:0 14px 36px #0008;text-align:left}
+#top #atlasMenu a{padding:12px 15px;border-radius:13px;font-size:15px}
+@media(max-width:760px){#top nav{grid-template-columns:repeat(2,minmax(0,1fr))}#atlasMenu{left:auto;right:0}}
+@media(prefers-reduced-motion:no-preference){#atlasMenu:not([hidden]){animation:atlasIn .16s ease-out}@keyframes atlasIn{from{opacity:0;transform:translateY(-7px)}}}
+
+#tools #moleculeFocus summary{color:#ffd2b8;font-size:17px}
+#moleculeFocus .angles{line-height:2;font-variant-numeric:tabular-nums;color:#9ad5ff}
+#moleculeFocus .sphere canvas{height:clamp(210px,25vw,320px);width:min(100%,315px)}
+#moleculeFocus .rowTools{flex-wrap:wrap}
