@@ -79,6 +79,7 @@ queued=false;if(!['build','db'].includes(mode)||!model)return
 if(spin){angle+=.009;invalidate()}
 const result=paintStructure(canvas,model,{angle,tilt,zoom,labels,picked},true)
 positions=result.positions;bars=result.bars;viewScale=result.scale
+if(mode==='build')assembly.paint()
 }
 // Canvas projection for independent panels. Only the main viewport owns WebGL.
 function paintStructure(canvas,model,{angle,tilt,zoom,labels,picked,scale},main=false){
@@ -89,6 +90,12 @@ if(!W||!H)return {positions,bars,scale:1}
 if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){canvas.width=W*d;canvas.height=H*d}
 ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H)
 let atoms=model.atoms
+if(main&&mode==='build'&&!atoms.length){
+ if($('gl'))$('gl').hidden=true
+ const base=Math.min(W*.45,(H-(W<560?162:145))*.5)/1.85
+ anchor={n:0,C:[0,0,0],S:base,W,H}
+ return {positions,bars,scale:base*zoom}
+}
 if(main&&$('gl'))$('gl').hidden=!atoms.length||model.dim===2;if(!atoms.length){positions=[];ctx.fillStyle='#b3c0d0';ctx.font='16px Arial';ctx.textAlign='center';ctx.fillText('Добавь первый атом',W/2,H/2);return {positions,bars,scale:1}}
 let C=[1,2,3].map(k=>atoms.reduce((n,a)=>n+a[k],0)/atoms.length)
 let R=Math.max(1.4,...atoms.map(a=>Math.hypot(...C.map((v,k)=>a[k+1]-v))))
@@ -146,6 +153,7 @@ if(d<best&&d<Math.max(9,b.width)){hit=b;best=d}}
 return hit}
 canvas.onpointerleave=()=>{hoverBond=null;invalidate()}
 canvas.onpointerdown=e=>{hoverBond=null;invalidate();
+if(!e.isPrimary)return
 if(drag||!model)return
 canvas.setPointerCapture(e.pointerId);spin=false;$('spin').classList.remove('on')
 let a=atomAt(e.offsetX,e.offsetY)

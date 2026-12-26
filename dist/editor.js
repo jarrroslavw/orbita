@@ -32,9 +32,13 @@ const valence={1:1,6:4,7:3,8:2,9:1,14:4,17:1,35:1,53:1}
 function free(i){let [z,,,,q]=draft.atoms[i];return q||!valence[z]?null:valence[z]-neighbors(i).reduce((s,b)=>s+b[2],0)}
 function check(i){if(free(i)<0)$('notice').textContent='Проверь валентность и формальный заряд выбранных атомов.'}
 function append(k,z,num){
-let A=draft.atoms,B=draft.bonds,at=A[k],index=A.length
+let A=draft.atoms,at=A[k],index=A.length
 if(!at){A.push([z,A.length?Math.max(...A.map(a=>a[1]))+2:0,0,0,0]);return index}
-let radii={1:.31,5:.84,6:.76,7:.71,8:.66,9:.57,14:1.11,15:1.07,16:1.05,17:1.02,35:1.2,53:1.39}
+return insertAtom(k,z,num,neighborPoint(k,z,num))}
+// Cordero et al., Dalton Trans. 2008, DOI 10.1039/B801115J. Radii in Å.
+const radii={1:.31,5:.84,6:.76,7:.71,8:.66,9:.57,14:1.11,15:1.07,16:1.05,17:1.02,35:1.2,53:1.39}
+function neighborPoint(k,z,num){
+const A=draft.atoms,at=A[k]
 let L=((radii[at[0]]||1.12)+(radii[z]||1.12))*[0,1,.88,.78][num]
 let sides=neighbors(k),maxOrder=Math.max(num,...sides.map(b=>b[2]))
 let ideal=maxOrder===3||num===2&&sides.some(b=>b[2]===2)?-1:maxOrder===2?-.5:at[0]===8?-.25:at[0]===7?-.29:-1/3
@@ -44,9 +48,23 @@ for(let j=0;j<600;j++){
 let h=1-2*(j+.5)/600,w=Math.sqrt(1-h*h),u=j===0?[1,0,0]:[w*Math.cos(j*2.399963),w*Math.sin(j*2.399963),h]
 let p=u.map((x,i)=>at[i+1]+L*x)
 let loss=dirs.reduce((s,d)=>s+(d.reduce((r,x,i)=>r+u[i]*x,0)-ideal)**2,0)
-for(let a of A)if(a!==at){let r=Math.hypot(a[1]-p[0],a[2]-p[1],a[3]-p[2]);loss+=Math.max(0,1.2-r)**2*8}
+for(let a of A)if(a!==at){
+ const distance=Math.hypot(a[1]-p[0],a[2]-p[1],a[3]-p[2])
+ const clearance=Math.max(1.2,(radii[a[0]]||1.12)+(radii[z]||1.12))
+ loss+=Math.max(0,clearance-distance)**2*8
+}
 if(loss<score){best=p;score=loss;if(loss===0)break}}
-A.push([z,...best,0]);B.push([k,index,num]);check(k);check(index);return index}
+return best}
+function insertAtom(k,z,num,point){
+ const index=draft.atoms.push([z,...point,0])-1
+ if(k!=null){
+  draft.bonds.push([k,index,num])
+  if(!radii[draft.atoms[k][0]]||!radii[z])$('notice').textContent='Приближённое положение · использован условный радиус 1,12 Å.'
+  check(k)
+  check(index)
+ }
+ return index
+}
 function saveMol(p){
 if(!p.atoms.length)return
 let pad=n=>String(n).padStart(3),lines=['Orbita','  Orbita            '+p.dim+'D','',pad(p.atoms.length)+pad(p.bonds.filter(b=>b[2]<=3).length)+'  0  0  0  0            999 V2000'],charges=[]
@@ -67,7 +85,7 @@ function editor(){
 try{draft=JSON.parse(localStorage.getItem('orbita.draft1'))}catch{}
 if(draft?.atoms)$('saveState').textContent='Локальный черновик'
 if(!draft?.atoms)draft={dim:3,atoms:[[6,0,0,0,0]],bonds:[]}
-for(let z of [1,6,7,8,9,15,16,17]){let b=el('button',sym(z));b.title=names[z-1];b.style.setProperty('--element',palette(z));b.onclick=()=>choose(z);$('quick').append(b)}
+for(let z of [1,6,7,8,9,15,16,17]){let b=el('button',sym(z));b.dataset.z=z;b.title=names[z-1];b.style.setProperty('--element',palette(z));b.onclick=()=>choose(z);$('quick').append(b)}
 $('elem').onchange=()=>choose(+$('elem').value);choose(6)
 let orders=Array.from($('orders').children);orders.forEach((b,i)=>b.onclick=()=>{order=i+1;$('connect').textContent='Связать с порядком '+order;orders.forEach(o=>o.setAttribute('aria-pressed',o.classList.toggle('on',b===o)))});orders[0].click()
 $('undo').onclick=()=>historyMove(past,future);$('redo').onclick=()=>historyMove(future,past)

@@ -137,3 +137,7 @@
  #work.editing #sceneActions button{padding:4px 7px;min-height:28px}
  #work.editing #legend{max-width:50%}
 }
+#work.editing :is(#quick button,#attach){touch-action:none;cursor:grab;user-select:none}
+#work.editing :is(#quick button,#attach):active{cursor:grabbing}
+#palettePanel>small{display:block;margin:8px 0;color:var(--hint);font-size:12px;line-height:1.4}
+#work.editing #sceneActions button[hidden]{display:none}
