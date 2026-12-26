@@ -2,3 +2,5 @@
 
 .plot svg{width:100%;height:auto;cursor:crosshair}.line label,.log{display:flex;align-items:center;gap:6px;margin:6px 0}.line input[type=checkbox],.log input{width:17px;height:17px;margin:0}input{accent-color:#ff9268}input[type=range]{padding:0}hr{border:0;border-bottom:1px solid #2a384b;margin:22px 0}
 .inspector{margin-top:20px;border-top:1px solid #293546}.inspector summary{font-size:16px;padding:6px 0}
+#project{border:1px solid #293546;padding:0 18px;border-radius:16px;margin-bottom:18px}#project summary{font-size:16px;color:#ffad90}#project textarea{display:block;width:100%;margin-top:5px;border-radius:12px;padding:12px;font:inherit;background:#111b2b;color:inherit;border:1px solid #334056}#project [hidden]{display:none}#projectStatus{color:#8fc7ff}
+@media print{body{width:100%;color-scheme:light}body,body *{background:white!important;color:black!important}header,nav,button,#project :is(summary,.line,input,p),#project label:has(input){display:none}#surface{display:block}tr,svg{break-inside:avoid}#project textarea{height:auto;field-sizing:content}svg{print-color-adjust:exact}}

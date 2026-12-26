@@ -6,6 +6,7 @@ function saveFile(filename,data,type){
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 function graph(out,xName,names,rows,inspect=()=>{},start=0){
+ $('article').chartData={xName,names,rows}
  const box=document.createElement('div')
  out.append(box)
  const colors=['#ff9165','#8fc7ff','#69e0b0','#de9afa','#f6d06a']

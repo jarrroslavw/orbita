@@ -23,6 +23,12 @@ pages.formula=['Состав',s=>tool('Разбор формулы',field('f','�
 },'Примеры: [Co(NH3)6]Cl3, NH4+, Fe^3+, [Fe(CN)6]3−, ¹³CH4. Поддержаны ²H, ¹³C, ¹⁵N, ¹⁸O. Вода отделяется знаком ·.')]
 function route(){
  const [key,query]=location.hash.slice(1).split('?')
+ $('#projectLink').hidden=true
+ $('#projectStatus').textContent=''
+ if(key==='project'){
+  if(!$('#surface section')){history.replaceState(null,'','#formula');route()}
+  return openProject(new URLSearchParams(query).get('state'))
+ }
  const active=Object.hasOwn(pages,key)?key:'formula'
  $('nav').innerHTML=Object.entries(pages).map(([id,[label]])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</a>').join('')
  activeWorker?.terminate()
