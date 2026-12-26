@@ -338,7 +338,7 @@ if(chemistry.lessons[k]&&state.has('t')){
  $('saltCell').focus({preventScroll:true})
 }
 $('lesson').classList.add('practice');$('lessonTopic').value=k
-$('learn').href='#'+k
+
 readings();dirty=true;prevStage=-1}
 requestAnimationFrame(tick)
 

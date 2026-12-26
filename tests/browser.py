@@ -8,7 +8,11 @@ from playwright.sync_api import sync_playwright, expect
 
 dist = Path(__file__).resolve().parents[1]/'dist'
 handler = partial(SimpleHTTPRequestHandler, directory=str(dist))
-with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
+# Allow the laboratory's parallel script requests on Windows loopback.
+class BrowserServer(ThreadingHTTPServer):
+    request_queue_size = 64
+
+with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     threading.Thread(target=server.serve_forever,daemon=True).start()
     browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM'),
                                 args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
@@ -65,6 +69,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
         page.set_viewport_size({'width':width,'height':844})
         page.emulate_media(reduced_motion='reduce')
         page.click('#learn')
+        page.click('#labTiles a[href="./#h2"]')
+        page.wait_for_selector('#lessonTopic')
         page.select_option('#lessonTopic','salt')
         page.click('#controls button:last-child')
         page.eval_on_selector('#progress',"(e)=>{e.value=2145;e.dispatchEvent(new Event('input'))}")
@@ -87,6 +93,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
         page.wait_for_selector('#saltCell[href$="t=2145&ions=1"]')
         assert page.inner_text('#controls .active')=='Только ионы'
         page.click('#learn')
+        page.click('#labTiles a[href="./#h2"]')
+        page.wait_for_selector('#lessonTopic')
         page.select_option('#lessonTopic','h2')
         page.wait_for_selector('#saltCell[href*="cid=783"]')
         page.click('#controls button:last-child')
@@ -167,44 +175,81 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.wait_for_selector('#compare table')
     print('Structure links, geometry, periodic shells, comparison and recovery OK')
     page.goto(f'http://127.0.0.1:{server.server_port}/#start')
-    page.click('.engineEntry')
+    assert page.locator('#portals .portal').count()==6
+    assert not page.locator('.engineEntry').count()
+    page.click('#portals a[href^="engine.html"]')
+    page.wait_for_selector('#labTiles .portal')
+    assert page.locator('#labTiles .portal').count()==6
+    assert page.inner_text('#top .current')=='Лаборатория'
+    def instrument(key):
+        if not page.is_visible('#labTiles'):
+            page.click('#learn')
+        page.locator('#labTiles a[href="#'+key+'"]').first.click()
+        page.wait_for_selector('#instruments a[aria-current][href="#'+key+'"]')
+    instrument('bank')
+    page.click('[data-example="Кальцит"]')
+    page.wait_for_selector('.reaction:has-text("phreeqc.dat")')
+    page.locator('.drive summary').first.click()
+    page.locator('.drive input').first.fill('-8.447933552')
+    page.wait_for_selector('.drive output:has-text("равновесие")')
+    page.locator('.drive input').first.fill('-9.447933552')
+    page.wait_for_selector('.drive output:has-text("-5,708")')
+    assert page.locator('.reaction').count()==3
+    page.locator('.reaction button').first.click()
+    page.click('#instruments a[href="#mine"]')
+    page.wait_for_selector('.reaction:has-text("Calcite")')
+    page.fill('#newReaction [name=eq]','Fe^2+ → Fe^3+')
+    page.click('#newReaction button')
+    assert page.locator('.reaction').count()==1
+    page.fill('#newReaction [name=eq]','H2(g) + O2(g) → H2O(l)')
+    page.click('#newReaction button')
+    page.wait_for_selector('.reaction:has-text("2 H₂(g)")')
+    with page.expect_download() as saved:
+        page.click('#exportSet')
+    page.locator('.reaction button').last.click()
+    page.set_input_files('#importSet',saved.value.path())
+    page.wait_for_selector('.reaction:has-text("2 H₂(g)")')
+    page.reload()
+    page.wait_for_selector('.reaction:has-text("2 H₂(g)")')
+    expect(page.locator('.reaction')).to_have_count(2)
+    instrument('formula')
     page.wait_for_selector('article:has-text("249")')
-    page.click('nav a[href="#balance"]')
+    instrument('balance')
     page.wait_for_selector('article:has-text("11O")')
     page.click(".inspector summary")
     page.wait_for_selector('.inspector:has-text("44 e⁻")')
-    page.click('nav a[href="#units"]')
+    instrument('units')
     page.wait_for_selector('article:has-text("298")')
-    page.click('nav a[href="#passport"]')
+    instrument('passport')
     page.wait_for_selector('article:has-text("Карбонат кальция")')
-    page.click('nav a[href="#network"]')
+    instrument('network')
     page.wait_for_selector('article:has-text("CuSO")')
     page.locator('article a[href^="#balance"]').first.click()
     page.wait_for_selector('article:has-text("NaCl")')
-    page.click('nav a[href="#thermo"]')
+    instrument('thermo')
     page.wait_for_selector('article:has-text("44,004")')
-    page.click('nav a[href="#vessel"]')
+    instrument('vessel')
     page.click('form button')
     page.wait_for_selector('article:has-text("Na⁺")')
-    page.click('nav a[href="#acids"]')
+    instrument('acids')
     page.wait_for_selector('article:has-text("CH₃COO⁻")')
-    page.click('nav a[href="#graph"]')
+    instrument('graph')
     page.wait_for_selector('.plot svg')
-    page.click('nav a[href="#solid"]')
+    instrument('solid')
     page.wait_for_selector('article:has-text("Пересыщение")')
-    page.click('nav a[href="#carbon"]')
+    instrument('carbon')
     page.wait_for_selector('article:has-text("Кальцит")')
     page.select_option('[name=mode]','Открытая по CO₂')
     page.wait_for_selector('article:has-text("pCO₂")')
-    page.click('nav a[href="#titrate"]')
+    instrument('titrate')
     page.wait_for_selector('#trace svg')
     page.click('#trace .point button')
     assert page.input_value('#trace [type=range]')=='1'
-    page.click('nav a[href="#complexes"]')
+    instrument('complexes')
     page.wait_for_selector('article:has-text("Только Cu")')
     page.select_option('[name=system]','Ca²⁺ + ЭДТА')
     page.wait_for_selector('article:has-text("Harvey")')
-    page.click('nav a[href="#titrate"]')
+    instrument('titrate')
     page.wait_for_selector('#trace svg')
     page.click('#project summary')
     page.fill('#notes','Контроль №1')
@@ -225,14 +270,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     assert page.input_value('#notes')==''
     assert page.input_value('article [type=range]')=='1'
     assert page.is_checked('.log input')
-    page.click('nav a[href="#units"]')
+    instrument('units')
     page.wait_for_selector('article:has-text("298")')
     page.set_input_files('#projectFile',file)
     page.wait_for_selector('#projectStatus:has-text("Проект открыт")')
     assert page.input_value('#notes')=='Контроль №1'
     assert page.input_value('article [type=range]')=='1'
     assert 'dpH' in page.input_value('article select')
-    page.click('nav a[href="#vessel"]')
+    instrument('vessel')
     page.click('form button')
     page.wait_for_selector('article:has-text("Na⁺")')
     page.click('[data-action=save]')

@@ -40,6 +40,18 @@ def validate(folder=DIST):
 
 
 if __name__ == '__main__':
+    from equilibria import FILES, REV
+    bank=json.loads((DIST/'equilibria.json').read_bytes())
+    require(bank['revision']==REV and bank['records'].keys()==FILES.keys(),'Bank revision')
+    for name,count in zip(FILES,(261,1814,2425)):
+        rows=bank['records'][name]
+        require(len(set(row[0] for row in rows))==len(rows)==count,name)
+        for line,phase,eq,k,analytic in rows:
+            require(line>0 and eq.count('=')==1 and math.isfinite(k) and
+                    (analytic is None or math.isfinite(analytic)),(name,line))
+    calcite=next(row for row in bank['records']['phreeqc'] if row[1]=='Calcite')
+    require(calcite[3]==-8.45 and abs(calcite[4]+8.447933552)<1e-8,'Calcite polynomial')
+    print('Equilibrium data OK')
     from assets import update
     update(check=True)
     validate()

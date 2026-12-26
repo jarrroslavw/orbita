@@ -29,14 +29,26 @@ function route(){
   if(!$('#surface section')){history.replaceState(null,'','#formula');route()}
   return openProject(new URLSearchParams(query).get('state'))
  }
- const active=Object.hasOwn(pages,key)?key:'formula'
- $('nav').innerHTML=Object.entries(pages).map(([id,[label]])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</a>').join('')
+ const active=Object.hasOwn(pages,key)?key:['bank','mine'].includes(key)?key:'home'
  activeWorker?.terminate()
  lastExperiment=null
+ $('#surface').replaceChildren()
+ $('#labHome').hidden=active!=='home'
+ $('#workspace').hidden=active==='home'
+ document.title='Orbita · '+(pages[active]?.[0]||({home:'Химическая лаборатория',bank:'Банк равновесий',mine:'Мои реакции'})[active])
+ window.scrollTo(0,0)
+ if(active==='home')return
+ const bank=active==='bank'||active==='mine'
+ $('#project').hidden=bank
+ const group=labGroups.find(g=>g.keys.includes(active))
+ $('#labTitle').textContent=group.title
+ const items=group.keys.map(id=>[id,pages[id]||[id==='bank'?'Банк равновесий':'Мои реакции']])
+ $('#instruments').innerHTML=items.map(([id,[label]])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</a>').join('')
+ if(bank)return openBank(active,new URLSearchParams(query))
  pages[active][1](new URLSearchParams(query))
  inspectCalculation(active)
 }
-window.addEventListener('DOMContentLoaded',()=>fetch('elements.json').then(r=>r.json()).then(data=>{Chem.setElements(data);window.onhashchange=route;route()}).catch(e=>$('#surface').textContent='Ошибка запуска. '+e.message))
+window.addEventListener('DOMContentLoaded',()=>{renderLabHome();fetch('elements.json').then(r=>r.json()).then(data=>{Chem.setElements(data);window.onhashchange=route;route()}).catch(e=>{ $('#labHome').hidden=true;$('#workspace').hidden=false;$('#surface').textContent='Ошибка запуска. '+e.message })})
 
 pages.balance=['Реакции',s=>tool('Баланс реакции',field('eq','Схема без коэффициентов',s.get('eq')||'FeS2 + O2 → Fe2O3 + SO2')+field('amounts','Реагенты по порядку, моль через ;','')+field('yield','Выход продукта, %','100'),v=>{
  const {coeff,species,split,text}=Chem.balance(v.eq)
