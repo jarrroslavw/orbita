@@ -1,5 +1,6 @@
 'use strict'
 const examples31={
+ rain:{label:'CO₂ и вода',file:'minteq.v4',lines:[534,4600,4608,12625],feed:{'CO2(g)':.001}},
  halides:{label:'Осадки AgCl и AgBr',file:'minteq.v4',lines:[11412,11524],feed:{'Ag+':.002,'Cl-':.001,'Br-':.001}},
  lime:{label:'Кальцит и арагонит',file:'phreeqc',lines:[212,235,242,970,975],feed:{'Ca+2':.001,'HCO3-':.002,'Na+':.002,'Cl-':.002}},
  dissolve:{label:'AgCl в аммиаке',file:'minteq.v4',lines:[534,3416,3424,3432,2094,2102,2110,2118,11412],feed:{'AgCl(s)@Cerargyrite':.001,NH3:.01}},
@@ -12,6 +13,7 @@ function presentSolution(r,reactions){
  const ph=labels.indexOf('H+(aq)')
  const linear=row=>row.map((v,i)=>v?num(v)+' × '+labels[i]:'').filter(Boolean).join(' + ')
  return '<small>1 кг воды · '+num(reactions[0].temp)+' K</small><h2>'+(ph<0?'Равновесный состав':'pH '+num(-r.a[ph],8))+'</h2>'+
+ (r.gases?.length?table(['Газ','Давление, атм'],r.gases.map(g=>[g.id,num(g.pressure,8)]))+'<p>Сумма парциальных давлений · '+num(r.pressure,8)+' атм. Газ идеальный, пары воды исключены.</p>':'')+
  (r.phases?.length?'<h3>Твёрдые фазы</h3>'+table(['Фаза','моль','Δn, моль','SI'],r.phases.map(p=>[p.id,num(p.n,8),num(p.delta),num(p.si)]))+
  '<p>Δn &gt; 0 означает осаждение. При наличии фазы SI ≈ 0, при отсутствии SI ≤ 0. Кинетика не учитывается.</p>'+
  r.phases.filter(p=>p.cod).map(p=>'<a href="./#cod?q='+p.cod+'">COD '+p.cod+' ↗</a>').join(' · '):'')+
@@ -101,6 +103,18 @@ async function systemScreen(params){
     '<p>'+esc(net.warnings.join(' '))+'</p><div class="amountGrid">'+particles.map(s=>'<label>'+esc(s.id)+'<input data-id="'+esc(s.id)+'" value="'+esc(old[s.id]??sample?.feed[s.id]??sample?.feed[s.formula]??0)+'"></label>').join('')+'</div>'+
     field('inert','Инертные ионы, моль · пример Na+ 0.01; Cl- 0.01',spectators.map(([f,v])=>f+' '+v).join('; '))+
     '<div id="physics"></div><button id="solveSystem">Рассчитать систему</button>'
+   if(particles.some(s=>s.phase==='g')){
+    $('#physics').innerHTML='<label>Газовая фаза<select id="boundary"><option value="closed">Закрытая · фиксированный объём</option><option value="open">Открытая · заданное давление</option></select></label>'+
+     field('volume','Объём над водой, л','1')+field('pressure','Парциальное давление, атм','0.00042')+
+     '<p>Для закрытого объёма задай количество газа выше. Открытый резервуар поддерживает давление одного газа. Ограничение · 1 атм.</p>'
+    const toggle=()=>{
+     const open=$('#boundary').value==='open'
+     $('[name=volume]').parentElement.hidden=open
+     $('[name=pressure]').parentElement.hidden=!open
+     settings.querySelectorAll('[data-id]').forEach((el,i)=>el.parentElement.hidden=open&&particles[i].phase==='g')
+    }
+    $('#boundary').onchange=toggle;toggle()
+   }
    $('#solveSystem').onclick=calculateSystem
   }catch(e){fail(e)}
  }
@@ -108,7 +122,7 @@ async function systemScreen(params){
   stop()
   try{
    const reactions=checkNetwork(selected()).independent
-   const feed=Object.fromEntries([...settings.querySelectorAll('[data-id]')].map(e=>[e.dataset.id,number(e.value,0,100)]))
+   const feed=Object.fromEntries([...settings.querySelectorAll('[data-id]')].map(e=>[e.dataset.id,e.parentElement.hidden?0:number(e.value,0,100)]))
    const spectators=[]
    for(const token of $('[name=inert]').value.split(';').filter(s=>s.trim())){
     const fields=token.trim().split(/\s+/)
@@ -120,7 +134,7 @@ async function systemScreen(params){
    const all=[...particles,...spectators]
    const charge=all.reduce((a,s)=>a+s.z*feed[s.id],0)
    if(Math.abs(charge)>1e-10*all.reduce((a,s)=>a+Math.abs(s.z)*feed[s.id],0))throw Error('Начальный заряд '+num(charge)+' моль. Добавь противоионы.')
-   const w=activeWorker=worker=new Worker('system-worker.js?v=535951ddd70a')
+   const w=activeWorker=worker=new Worker('system-worker.js?v=69d7bf4ba2ae')
    output.textContent='Расчёт…'
    w.onerror=()=>{w.terminate();output.textContent='Не удалось запустить решатель.'}
    w.onmessage=({data})=>{
@@ -129,7 +143,10 @@ async function systemScreen(params){
     if(data.error)output.textContent=data.error
     else output.innerHTML=presentSolution(data.result,reactions)
    }
-   w.postMessage({reactions,feed,options:{spectators}})
+   const gasMode=$('#boundary')?.value
+   const volume=gasMode==='closed'?number($('[name=volume]').value,1e-6,1e6):null
+   const pressure=gasMode==='open'?number($('[name=pressure]').value,1e-15,1):null
+   w.postMessage({reactions,feed,options:{spectators,gasMode,volume,pressure}})
   }catch(e){fail(e)}
  }
  recipe.onchange=()=>{history.replaceState(null,'','#system?example='+recipe.value);build()}

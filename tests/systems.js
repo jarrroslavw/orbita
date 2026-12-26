@@ -85,6 +85,7 @@ const phosphate=[534,4256,4264,4272].map(n=>reaction('minteq.v4:'+n))
 const phosph=aq(phosphate,{'H2PO4-(aq)':.01,'Na+(aq)':.01},{spectators:[S('Na+')]})
 const h=10**-ph(phosph),weights=[1,h*10**12.375,h*h*10**19.573,h**3*10**21.721]
 near(h+.01,10**-13.997/h+.01*(3+2*weights[1]+weights[2])/weights.reduce((a,b)=>a+b),1e-12)
+load('gas')
 load('phases')
 const phases=run('phaseSystem')
 const chlor=reaction('minteq.v4:11412'),brom=reaction('minteq.v4:11524')
@@ -110,3 +111,26 @@ const remaining=n=>phases(ag,{[salt]:.001,'NH3(aq)':n}).phases[0].n
 assert.ok(remaining(.0001)>remaining(.01))
 assert.equal(remaining(.1),0)
 console.log('Phase selection and dissolution OK')
+
+const co2=own('CO2(g) = CO2(aq)',-1.468)
+const closed={volume:1,gasMode:'closed'}
+const gasFeed={'CO2(g)':.001}
+const sealed=phases([co2],gasFeed,closed)
+const KH=10**-1.468
+near(sealed.pressure,.001/(KH+1/(.08205736608*298.15)),1e-10)
+near(value(sealed,'CO2(g)')+value(sealed,'CO2(aq)'),.001,1e-12)
+const open={gasMode:'open',pressure:.00042}
+const vented=phases([co2],{},open)
+near(value(vented,'CO2(aq)'),KH*open.pressure,1e-12)
+assert.throws(()=>phases([co2],gasFeed,open))
+assert.throws(()=>phases([co2],gasFeed,{...closed,volume:0}))
+const rain=phases([co2,...carbonates.slice(0,3)],{},open)
+near(ph(rain),5.60,.03)
+console.log('Open and closed gas balances OK')
+
+const gasNetwork=[534,4600,4608,12625].map(i=>reaction('minteq.v4:'+i))
+const wet=phases(gasNetwork,{},open)
+near(ph(wet),5.60,.03)
+const dry=phases(gasNetwork,gasFeed,closed)
+near(['CO2(g)','HCO3-(aq)','CO3-2(aq)','H2CO3(aq)'].reduce((sum,id)=>sum+value(dry,id),0),.001,1e-10)
+console.log('Rain pH',ph(wet),ph(dry))

@@ -3,15 +3,17 @@
 // using the signed dissolution equation. Active phases have unit activity.
 function phaseSystem(reactions,feed,options={}){
  const {species,independent,warnings}=checkNetwork(reactions)
- const fluid=species.filter(s=>s.phase==='aq')
+ const T=independent[0].temp
+ const {fixed,offsets}=gasBoundary(species,feed,options,T)
+ const fluid=species.filter(s=>s.phase==='aq'||s.phase==='g'&&!Object.hasOwn(fixed,s.id))
  const solids=species.filter(s=>s.phase==='s')
- if(species.some(s=>s.phase==='g'))throw Error('Газовая фаза требует задания давления или объёма.')
+
  for(const s of options.spectators||[]){
   if(s.phase!=='aq'||species.some(p=>p.id===s.id))throw Error('Проверь инертные ионы.')
   fluid.push(s)
  }
  if(fluid.length+solids.length>80||solids.length>6)throw Error('Допустимо до 80 частиц и шести твёрдых фаз.')
- const all=[...fluid,...solids]
+ const all=[...species,...(options.spectators||[])]
  for(const [id,n] of Object.entries(feed))if(!all.some(s=>s.id===id)||!Number.isFinite(n)||n<0)throw Error('Проверь начальные количества.')
  const mineral=solids.map(s=>{
   const list=independent.filter(r=>r.parts.some(p=>p.s.id===s.id))
@@ -20,7 +22,7 @@ function phaseSystem(reactions,feed,options={}){
   return {s,r,divisor}
  })
  const homogeneous=independent.filter(r=>!r.parts.some(p=>p.s.phase==='s'))
- const fixed={},offsets={}
+
  let failure,initialSI
  const limit=1<<solids.length
  for(let mask=0;mask<limit;mask++){
@@ -43,7 +45,10 @@ function phaseSystem(reactions,feed,options={}){
   if(!mask)initialSI=phases.map(p=>p.si)
   if(phases.some(p=>!(p.n>=0&&p.si<=1e-8&&Math.abs(p.n*p.si)<1e-7)))continue
   if(!mask)phases.forEach(p=>p.before=p.si)
-  return {...result,phases,warnings}
+  const gases=species.filter(s=>s.phase==='g').map(s=>({id:s.id,pressure:10**(fixed[s.id]??result.a[index.get(s.id)])}))
+  const pressure=gases.reduce((v,s)=>v+s.pressure,0)
+  if(pressure>1.0000001)throw Error('Суммарное давление выше ограничения идеальной модели (1 атм). Увеличь объём.')
+  return {...result,phases,warnings,gases,pressure}
  }
  throw failure||Error('Не найден устойчивый набор фаз. Проверь доступные количества и равновесия.')
 }
