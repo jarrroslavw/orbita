@@ -12,7 +12,7 @@ function currentProject(){
  if(page==='vessel')state.actions=actions
  if(page==='virtual'){
   state.actions=$('article').steps()
-  state.method='virtual-1'
+  state.method='virtual-2'
   state.data=bankRevision
  }
  validateState(state)
@@ -20,7 +20,7 @@ function currentProject(){
 }
 function validateState(s){
  const fail=()=>{throw Error('Проверь формат, версию и параметры проекта Orbita.')}
- if(!s||s.format!=='orbita-lab/1'||(s.page==='virtual'?s.method!=='virtual-1'||s.data!==bankRevision:s.method!=='engine-1'||s.data!==version)||
+ if(!s||s.format!=='orbita-lab/1'||(s.page==='virtual'?!['virtual-1','virtual-2'].includes(s.method)||s.data!==bankRevision:s.method!=='engine-1'||s.data!==version)||
   typeof s.page!=='string'||!Object.hasOwn(pages,s.page)||!s.fields||typeof s.fields!=='object'||
   Array.isArray(s.fields)||Object.values(s.fields).some(x=>typeof x!=='string'||x.length>1000||/[\r\n]/.test(x))||
   typeof s.inspector!=='boolean'||(s.notes!=null&&(typeof s.notes!=='string'||s.notes.length>4000)))fail()
