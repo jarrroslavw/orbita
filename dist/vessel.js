@@ -22,6 +22,7 @@ function composition(actions){
 }
 let actions=[{f:'H2O',n:0,w:.1}],activeWorker,lastExperiment
 function runBatch(cases,show){
+ lastExperiment=null
  activeWorker?.terminate()
  const w=activeWorker=new Worker('aq-worker.js?v=049d498f60a4')
  const target=$('article')
@@ -30,7 +31,7 @@ function runBatch(cases,show){
   w.terminate()
   if(w!==activeWorker||!target.isConnected)return
   if(error){target.textContent=error;return}
-  try{show(results,target)}catch(e){target.textContent=e.message}
+  try{show(results,target);lastExperiment={cases,results}}catch(e){target.textContent=e.message}
  }
  w.onmessage=e=>finish(e.data)
  w.onerror=()=>finish({error:'Не удалось запустить расчёт. Проверь доступ к модулям лаборатории.'})
@@ -45,13 +46,14 @@ const modelField=()=>field('model','Активности','Дэвис',models)
 pages.vessel=['Растворы',()=>{
  $('#surface').innerHTML='<section><h2>Сосуд</h2><form>'+field('f','Вещество','NaCl',['H2O',...Object.keys(reagents)])+field('method','Добавить','Навеска',['Навеска','Раствор'])+field('size','Масса, г или объём раствора, мл','0.05844')+field('C','Молярность раствора, моль/л','0.1')+'<button>Добавить</button></form><div class="line"><button id="undo">Отменить</button><button id="clear">Очистить</button></div>'+modelField()+'<div id="doses"></div><p>Модель разбавленного раствора. Для порции 1 мл принято 1 г растворителя. Вода вводится в граммах. Навеска считается полностью растворённой.</p></section><article aria-live="polite"></article>'
  function update(){
+  lastExperiment=null
   activeWorker?.terminate()
   $('#doses').innerHTML=table(['Добавлено','ммоль','Вода, г'],actions.map(a=>[a.f,num(1000*a.n),num(a.w*1000)]))
   try{
    const {water,input}=composition(actions)
    input.model=$('[name=model]').value
    runBatch([input],([r],out)=>out.innerHTML='<p>Вода '+num(water*1000)+' г · '+input.model+'</p>'+report(r))
-  }catch(e){$('article').textContent=e.message}
+  }catch(e){activeWorker?.terminate();lastExperiment=null;$('article').textContent=e.message}
  }
  $('form').onsubmit=e=>{
   e.preventDefault()
@@ -60,7 +62,7 @@ pages.vessel=['Растворы',()=>{
    const n=v.f==='H2O'?0:stock?number(v.C)*size/1000:size/Chem.formula(v.f).mass
    if(actions.length>=100)throw Error('До 100 добавлений.')
    actions.push({f:v.f,n,w:v.f==='H2O'||stock?size/1000:0});update()
-  }catch(e){$('article').textContent=e.message}
+  }catch(e){activeWorker?.terminate();lastExperiment=null;$('article').textContent=e.message}
  }
  $('#undo').onclick=()=>{actions.pop();update()}
  $('#clear').onclick=()=>{actions=[];update()}

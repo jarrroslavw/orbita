@@ -25,9 +25,12 @@ function route(){
  const [key,query]=location.hash.slice(1).split('?')
  const active=Object.hasOwn(pages,key)?key:'formula'
  $('nav').innerHTML=Object.entries(pages).map(([id,[label]])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</a>').join('')
+ activeWorker?.terminate()
+ lastExperiment=null
  pages[active][1](new URLSearchParams(query))
+ inspectCalculation(active)
 }
-fetch('elements.json').then(r=>r.json()).then(data=>{Chem.setElements(data);window.onhashchange=route;route()}).catch(e=>$('#surface').textContent='Ошибка запуска. '+e.message)
+window.addEventListener('DOMContentLoaded',()=>fetch('elements.json').then(r=>r.json()).then(data=>{Chem.setElements(data);window.onhashchange=route;route()}).catch(e=>$('#surface').textContent='Ошибка запуска. '+e.message))
 
 pages.balance=['Реакции',s=>tool('Баланс реакции',field('eq','Схема без коэффициентов',s.get('eq')||'FeS2 + O2 → Fe2O3 + SO2')+field('amounts','Реагенты по порядку, моль через ;','')+field('yield','Выход продукта, %','100'),v=>{
  const {coeff,species,split,text}=Chem.balance(v.eq)

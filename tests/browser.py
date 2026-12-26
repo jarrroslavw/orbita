@@ -4,7 +4,7 @@ import threading
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 dist = Path(__file__).resolve().parents[1]/'dist'
 handler = partial(SimpleHTTPRequestHandler, directory=str(dist))
@@ -91,12 +91,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
         page.wait_for_selector('#saltCell[href*="cid=783"]')
         page.click('#controls button:last-child')
         page.eval_on_selector('#controls input',"(e)=>{e.value=85.25;e.dispatchEvent(new Event('input'))}")
-        page.click('#saltCell[href$="anti=1"]')
+        page.click('#saltCell[href$="t=1820.400905&anti=1"]')
         page.wait_for_selector('#source:has-text("783")')
         assert '2D' in page.inner_text('#source')
         page.click('#compoundBack')
         page.wait_for_selector('#controls .active:has-text("σ*")')
-        assert page.input_value('#controls input')=='85.25'
+        expect(page.locator("#controls input")).to_have_value("85.25")
         page.select_option('#lessonTopic','complex')
         page.eval_on_selector('#controls input',"(e)=>{e.value=4;e.dispatchEvent(new Event('input'))}")
         page.click('#saltCell[href$="n=4"]')
@@ -105,7 +105,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
         page.reload()
         page.click('#saltBack')
         page.wait_for_selector('#saltCell[href$="n=4"]')
-        assert page.input_value('#controls input')=='4'
+        expect(page.locator("#controls input")).to_have_value("4")
     page.route('**/cod/cells14.json',lambda route: route.abort())
     page.goto(f'http://127.0.0.1:{server.server_port}/?offline=1#cod?q=9008678&t=1000&ions=0')
     page.wait_for_selector('#codInfo:has-text("Не удалось")')
@@ -171,6 +171,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.wait_for_selector('article:has-text("249")')
     page.click('nav a[href="#balance"]')
     page.wait_for_selector('article:has-text("11O")')
+    page.click(".inspector summary")
+    page.wait_for_selector('.inspector:has-text("44 e⁻")')
     page.click('nav a[href="#units"]')
     page.wait_for_selector('article:has-text("298")')
     page.click('nav a[href="#passport"]')
