@@ -66,7 +66,7 @@ $('gallery').hidden=!catalog
 if(crystal||comparing){$('db').hidden=true;requestID++;queryID++}
 cod.enter(crystal)
 let tab=crystal||comparing?'crystalTab':lesson?'learn':({db:'database',build:'constructorTab',table:'elementsTab'})[mode]||'atlas'
-for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab)
+for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab||a.id==='atlas'&&['database','crystalTab'].includes(tab))
 if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2',new URLSearchParams(h.split('?')[1]))
 else if(geometry){if(!$('geometry').src)$('geometry').src='geometry.html?v=c3dff2b08f13'}
 else if(catalog)cards()
