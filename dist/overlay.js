@@ -132,5 +132,13 @@ const fitLayer=(()=>{
 
  center.onchange=choice.onchange=style.onchange=update
  $('fitUse').onclick=()=>{if(picked.length){center.value=picked.at(-1);update()}}
- return {sync,paint,move(){if(!root.hidden)update()}}
+ function goal(){
+  const match=fit||result?.fits?.[0]
+  if(!match||root.hidden)return null
+  const {k,links,lengths}=result
+  return {k,name:match.name,rms:match.rms,
+   pairs:match.pairs.map(({i,j,reference})=>[links[i].i,links[j].i,reference]),
+   sites:match.aligned.map((v,i)=>[links[i].i,...v.map((x,h)=>model.atoms[k][h+1]+x*lengths[i])])}
+ }
+ return {sync,paint,goal,move(){if(!root.hidden)update()}}
 })()

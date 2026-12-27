@@ -56,7 +56,7 @@ if(picked.includes(i)){ctx.strokeStyle='#ff9365';ctx.lineWidth=2;ctx.beginPath()
 if(labels||q&&!model.cell||model.dim===2||picked.includes(i)){
 ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(18,Math.max(12,r*.7))+'px Arial';ctx.fillStyle='white';ctx.lineWidth=2;ctx.strokeStyle='#151522bd';let s=style?style.label(n,i):sym(n)+charge(q);ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}}])
 jobs.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]())
-if(main)fitLayer.paint(ctx,positions,S,ca,sa,ct,st)
+if(main&&!window.refinementPreview)fitLayer.paint(ctx,positions,S,ca,sa,ct,st)
 return {positions,bars,scale:S}
 }
 function rotatePanel(canvas,view,draw,select=()=>{}){

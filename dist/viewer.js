@@ -7,6 +7,8 @@ function rememberView(){
  if(model&&['build','db'].includes(mode))cameraByRecord.set(model,{angle,tilt,zoom,labels,picked:picked.slice(),anchor})
 }
 function display(p,keep=false){
+window.stopRefinement?.()
+$('optResult').hidden=true
 window.leaveStudio?.()
 $('work').classList.remove('waitingCID')
 chemistry.back($('compoundBack'),mode==='db'&&!p.source&&chemistry.lesson('cid',p.CID))
@@ -91,7 +93,7 @@ function invalidate(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 function draw(){
 queued=false;if(!['build','db'].includes(mode)||!model)return
 if(spin){angle+=.009;invalidate()}
-const result=paintStructure(canvas,model,{angle,tilt,zoom,labels,picked},true)
+const result=paintStructure(canvas,window.refinementPreview||model,{angle,tilt,zoom,labels,picked},true)
 positions=result.positions;bars=result.bars;viewScale=result.scale
 if(mode==='build')assembly.paint()
 }
@@ -110,7 +112,7 @@ const marquee=el('div')
 marquee.id='marquee';marquee.hidden=true;$('viewport').append(marquee)
 canvas.oncontextmenu=e=>{if(mode==='build')e.preventDefault()}
 canvas.onpointerleave=()=>{hoverBond=null;invalidate()}
-canvas.onpointerdown=e=>{hoverBond=null;invalidate();
+canvas.onpointerdown=e=>{if(window.refinementPreview)return;hoverBond=null;invalidate();
 if(!e.isPrimary)return
 if(drag||!model)return
 if(e.button!==0){

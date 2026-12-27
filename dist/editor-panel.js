@@ -98,6 +98,8 @@ const editorPanel=(()=>{
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j+1===bond?.[2]))
   $('write').disabled=$('blank').disabled=$('saturate').disabled=!n
   $('relax').disabled=!draft.bonds.length
+  $('optLiftRow').hidden=!(draft.from2D&&atoms.every(a=>a[3]===0))
+  if($('optLiftRow').hidden)$('optLift').checked=false
   $('remove').textContent=picked.length>1?'Удалить выделение ('+picked.length+')':'Удалить атом'
   $('atomActions').hidden=!v
   $('replace').hidden=picked.length>1
