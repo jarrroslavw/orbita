@@ -27,7 +27,7 @@ function checkNetwork(reactions){
    independent.push(r)
   }
  }
- return {species,independent,warnings}
+ return {species,independent,warnings,basis}
 }
 function describeReaction(row){
  const {error,reaction:r}=Reactions.inspect(row)

@@ -105,7 +105,7 @@ pages.virtual=['Виртуальная лаборатория',(params,steps)=>{
   try{
    if(!bank)bank=new Map((await readBank()).map(r=>[r.id,r]))
    if(!view.isConnected)return
-   worker=activeWorker=new Worker('system-worker.js?v=506d0b7561a9')
+   worker=activeWorker=new Worker('system-worker.js?v=35df30030088')
    const next=reset?[]:history.slice()
    if(!next.length){
     const pair=VirtualLab.start()

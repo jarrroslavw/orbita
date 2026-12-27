@@ -71,3 +71,8 @@
 #taskResults a:first-child{color:#ffb093;border-color:#704e44}
 #taskResults a:hover{background:#223044}
 #labMain .lessonLink{color:#8edbd4;border-color:#285256}
+
+.bindingGroup{margin:14px 0;padding:15px;background:#111e30;border-radius:16px}
+.bindingBar{display:grid;grid-template-columns:minmax(70px,1fr) 1.4fr 1fr;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+.bindingBar meter{width:100%;accent-color:#8dd8bd}
+#seriesForm textarea{width:100%;display:block;border:1px solid #334056;background:#111b2b;color:inherit;padding:10px;border-radius:12px;font:inherit}

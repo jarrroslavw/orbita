@@ -59,7 +59,11 @@ function searchable(x){
 function openBank(active,params){
  const personal=active==='mine',surface=$('#surface')
  surface.innerHTML='<section>'+(personal?
- '<h2>Мои реакции</h2><label>Найти в банке<input id="quickBank" type="search" placeholder="Формула, ион или фаза"></label><div id="quickHits"></div><hr><form id="newReaction">'+field('eq','Своя схема без коэффициентов','')+
+ '<h2>Мои реакции</h2><label>Найти в банке<input id="quickBank" type="search" placeholder="Формула, ион или фаза"></label><div id="quickHits"></div><details id="seriesBox"><summary>Добавить ряд комплексов</summary><form id="seriesForm">'+
+ field('metal','Катион металла','Ag+')+field('ligand','Свободный лиганд','NH3')+field('kind','Константы','lg Kᵢ',['lg Kᵢ','lg βᵢ'])+
+ '<label>По строке на ступень, начиная с ML<textarea name="steps" rows="4" placeholder="AgNH3+ 3.31&#10;Ag(NH3)2+ 3.91"></textarea></label><p>Формула и десятичный логарифм через пробел. Активности на моляльной шкале. Для заряда 2+ используй ^2+.</p>'+
+ field('temp','Температура, K','298.15')+field('conditions','Условия','')+field('source','Источник','')+
+ '<button>Добавить ряд</button><p role="status"></p></form></details><hr><form id="newReaction">'+field('eq','Своя схема без коэффициентов','')+
  field('log','lg K (необязательно)','')+'<div id="constantFields" hidden>'+field('temp','Температура, K','298.15')+
  '<label>Стандарт константы<select name="standard"><option value="unknown">Не указан</option><option value="thermo">Активности · 1 моль/кг, газ 1 атм</option><option value="conditional">Условная концентрационная</option></select></label>'+
  field('conditions','Фаза, среда и стандартное состояние','')+field('source','Источник или обоснование','')+
@@ -153,6 +157,16 @@ function openBank(active,params){
  }
  if(personal){
   const form=$('#newReaction')
+  const series=$('#seriesForm')
+  series.onsubmit=e=>{
+   e.preventDefault()
+   const note=series.querySelector('[role=status]')
+   try{
+    const items=seriesRows(Object.fromEntries(new FormData(series)))
+    add(items)
+    note.textContent=status.textContent
+   }catch(e){note.textContent=e.message}
+  }
   const search=$('#quickBank'),hits=$('#quickHits')
   search.oninput=()=>{
    const q=searchable(search.value.trim())
