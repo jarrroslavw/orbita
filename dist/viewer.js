@@ -95,7 +95,7 @@ queued=false;if(!['build','db'].includes(mode)||!model)return
 if(spin){angle+=.009;invalidate()}
 const result=paintStructure(canvas,window.refinementPreview||model,{angle,tilt,zoom,labels,picked},true)
 positions=result.positions;bars=result.bars;viewScale=result.scale
-if(mode==='build')assembly.paint()
+if(mode==='build'){assembly.paint();window.paintTorsion?.()}
 }
 let bars=[],viewScale=1,anchor=null,hoverBond=null
 const atomAt=(x,y)=>positions.filter(p=>Math.hypot(x-p.x,y-p.y)<=p.r+2).sort((a,b)=>b.z-a.z)[0]

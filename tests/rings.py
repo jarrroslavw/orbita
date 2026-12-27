@@ -131,6 +131,38 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
             page.click('#relax')
             page.wait_for_function("!window.refinementPreview")
             assert coords()==first
+    # A carbon skeleton should gain ten hydrogens in one undoable operation.
+    page.evaluate("""()=>change(()=>{
+      draft={dim:3,atoms:[[6,0,0,0,0],[6,1.52,0,0,0],[6,2,1.4,0,0],[6,3.5,1.4,0,0]],bonds:[[0,1,1],[1,2,1],[2,3,1]]}
+      picked=[]
+    })""")
+    initial=coords()
+    page.select_option('#optMode','MMFF94')
+    page.select_option('#ffCount','24')
+    page.select_option('#optSpeed','4000')
+    page.click('#relax')
+    page.wait_for_function("document.querySelector('#optProgress').value>.03")
+    page.click('#optCancel')
+    assert coords()==initial
+    page.select_option('#optSpeed','0')
+    for field,delta in [('MMFF94','0,782'),('UFF','1,146')]:
+        page.select_option('#optMode',field)
+        page.click('#relax')
+        page.wait_for_function('!window.refinementPreview')
+        assert len(coords())==14,page.inner_text('#notice')
+        assert page.locator('.ffList button').count()==3
+        assert delta in page.inner_text('#optResult')
+        page.set_viewport_size({'width':390,'height':844})
+        page.locator('.ffList button').nth(1).click()
+        page.wait_for_function('!window.refinementPreview')
+        assert page.locator('.ffList button').nth(1).get_attribute('aria-pressed')=='true'
+        page.select_option('#ffAxis','1')
+        assert page.is_visible('#ffPlot')
+        assert page.evaluate("document.querySelector('#ffPlot').getBoundingClientRect().right<=innerWidth")
+        page.click('#undo')
+        assert len(coords())==14
+        page.click('#undo')
+        assert coords()==initial
     assert not errors,errors
     browser.close()
     print('Benzene, cyclohexane, history and views OK')

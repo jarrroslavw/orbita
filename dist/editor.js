@@ -74,13 +74,16 @@ function insertAtom(k,z,num,point){
  }
  return index
 }
-function saveMol(p){
+function molBlock(p){
 if(!p.atoms.length)return
 let pad=n=>String(n).padStart(3),lines=['Orbita','  Orbita            '+p.dim+'D','',pad(p.atoms.length)+pad(p.bonds.filter(b=>b[2]<=3).length)+'  0  0  0  0            999 V2000'],charges=[]
 p.atoms.forEach(([z,x,y,h,q],i)=>{lines.push([x,y,h].map(v=>v.toFixed(4).padStart(10)).join('')+' '+sym(z).padEnd(3)+' 0  0  0  0  0  0  0  0  0  0  0  0');if(q)charges.push('M  CHG  1 '+pad(i+1)+' '+pad(q))})
 for(let [a,b,v] of p.bonds)if(v<=3)lines.push(pad(a+1)+pad(b+1)+pad(v)+'  0  0  0  0')
 lines.push(...charges,'M  END','')
-let a=el('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'chemical/x-mdl-molfile'}));a.download='orbita-'+(p.CID||'model')+'.mol';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+return lines.join('\n')}
+function saveMol(p){
+if(!p.atoms.length)return
+let a=el('a');a.href=URL.createObjectURL(new Blob([molBlock(p)],{type:'chemical/x-mdl-molfile'}));a.download='orbita-'+(p.CID||'model')+'.mol';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function parseMol(s){
 let l=s.split(/\r?\n/),n=+l[3]?.slice(0,3),m=+l[3]?.slice(3,6),p=empty()
 p.from2D=l[1]?.trimEnd().endsWith("2D")
