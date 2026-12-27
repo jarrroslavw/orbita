@@ -21,11 +21,11 @@ function remember(){
  try{localStorage.setItem('orbita.draft1',JSON.stringify(draft));$('saveState').textContent='Сохранено в браузере'}
  catch{$('saveState').textContent='Ошибка сохранения';$('notice').textContent='Не удалось сохранить черновик в браузере. Скачай MOL.'}
 }
-function change(fn){let before=structuredClone(draft);$('notice').textContent=''
-try{fn();if(draft.atoms.length>500||draft.bonds.length>999)throw Error('Лимит редактора — 500 атомов и 999 связей.')}
+function change(fn){window.stopRefinement?.();let before=structuredClone(draft);$('notice').textContent=''
+try{if(fn()===false)return;if(draft.atoms.length>500||draft.bonds.length>999)throw Error('Лимит редактора — 500 атомов и 999 связей.')}
 catch(e){draft=before;picked=[];$('notice').textContent=e.message;display(draft,true);return}
 past.push(before);if(past.length>40)past.shift();future=[];remember();if(mode==='build')display(draft,true)}
-function historyMove(from,to){if(!from.length)return;to.push(draft);draft=from.pop();remember();display(draft);$('notice').textContent=''}
+function historyMove(from,to){window.stopRefinement?.();if(!from.length)return;to.push(draft);draft=from.pop();remember();display(draft);$('notice').textContent=''}
 function bondIndex(){return draft.bonds.findIndex(([a,b])=>picked.includes(a)&&picked.includes(b))}
 function neighbors(i){return draft.bonds.filter(b=>b[2]<=3&&(b[0]===i||b[1]===i))}
 const valence={1:1,6:4,7:3,8:2,9:1,14:4,17:1,35:1,53:1}
@@ -36,7 +36,16 @@ let A=draft.atoms,at=A[k],index=A.length
 if(!at){A.push([z,A.length?Math.max(...A.map(a=>a[1]))+2:0,0,0,0]);return index}
 return insertAtom(k,z,num,neighborPoint(k,z,num))}
 // Cordero et al., Dalton Trans. 2008, DOI 10.1039/B801115J. Radii in Å.
-const radii={1:.31,5:.84,6:.76,7:.71,8:.66,9:.57,14:1.11,15:1.07,16:1.05,17:1.02,35:1.2,53:1.39}
+const radii=[null,
+ 0.31,0.28,1.28,0.96,0.84,0.76,0.71,0.66,0.57,0.58,1.66,1.41,
+ 1.21,1.11,1.07,1.05,1.02,1.06,2.03,1.76,1.70,1.60,1.53,1.39,
+ 1.39,1.32,1.26,1.24,1.32,1.22,1.22,1.20,1.19,1.20,1.20,1.16,
+ 2.20,1.95,1.90,1.75,1.64,1.54,1.47,1.46,1.42,1.39,1.45,1.44,
+ 1.42,1.39,1.39,1.38,1.39,1.40,2.44,2.15,2.07,2.04,2.03,2.01,
+ 1.99,1.98,1.98,1.96,1.94,1.92,1.92,1.89,1.90,1.87,1.87,1.75,
+ 1.70,1.62,1.51,1.44,1.41,1.36,1.36,1.32,1.45,1.46,1.48,1.40,
+ 1.50,1.50,2.60,2.21,2.15,2.06,2.00,1.96,1.90,1.87,1.80,1.69
+]
 function neighborPoint(k,z,num){
 const A=draft.atoms,at=A[k]
 let L=((radii[at[0]]||1.12)+(radii[z]||1.12))*[0,1,.88,.78][num]
@@ -93,7 +102,6 @@ $('findAtom').oninput=()=>{
  for(const b of $('atomGrid').children)b.hidden=!(b.title.toLowerCase().includes(q)||b.textContent.toLowerCase().startsWith(q)||b.dataset.z===q)
  $('noAtom').hidden=!!$('atomGrid').querySelector('button:not([hidden])')
 }
-$('relax').onclick=()=>change(relaxGeometry)
 $('elem').onchange=()=>choose(+$('elem').value);choose(6)
 let orders=Array.from($('orders').children);orders.forEach((b,i)=>b.onclick=()=>{order=i+1;$('connect').textContent='Связать с порядком '+order;orders.forEach(o=>o.setAttribute('aria-pressed',o.classList.toggle('on',b===o)))});orders[0].click()
 $('undo').onclick=()=>historyMove(past,future);$('redo').onclick=()=>historyMove(future,past)
@@ -128,54 +136,3 @@ window.addEventListener('keydown',e=>{
 if(mode!=='build'||$('work').classList.contains('studying')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return
 if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
 if(e.key==='Delete'&&picked.length)$('remove').click()})
-
-// Sketch cleanup by distance projection. No force field or energy estimate.
-function relaxGeometry(){
- const {atoms,bonds}=draft,n=atoms.length
- const graph=atoms.map(()=>[]),connected=new Set(),rules=[]
- const radius=i=>radii[atoms[i][0]]||1.12
- for(const [i,j,order] of bonds){
-  const length=(radius(i)+radius(j))*[0,1,.88,.78][order]
-  graph[i].push({id:j,length,order});graph[j].push({id:i,length,order})
-  connected.add(Math.min(i,j)*n+Math.max(i,j))
-  rules.push([i,j,length,.65])
- }
- // Law of cosines converts a local angle into a neighbor distance.
- graph.forEach((links,i)=>{
-  const [z,,,,charge]=atoms[i],k=links.length
-  if(k<2||k>4||charge||![5,6,7,8,14].includes(z))return
-  const multiple=links.reduce((s,b)=>s+b.order-1,0)
-  const degrees=k===2&&multiple>=2?180:multiple||z===5?120:z===8?104.5:z===7?106.7:109.47
-  for(let a=0;a<k;a++)for(const u of links.slice(a+1)){
-   const v=links[a],x=u.length,y=v.length
-   rules.push([u.id,v.id,Math.sqrt(x*x+y*y-2*x*y*Math.cos(degrees*Math.PI/180)),.22])
-  }
- })
- const flat=draft.from2D&&atoms.every(v=>v[3]===0)
- function project(i,j,target,w,repel=false){
-  const a=atoms[i],b=atoms[j]
-  let x=a[1]-b[1],y=a[2]-b[2],z=a[3]-b[3],r=Math.sqrt(x*x+y*y+z*z)
-  if(repel&&r>=target)return 0
-  if(r<1e-9){r=1e-9;x=r;y=z=0}
-  const move=(target-r)*w/2,q=move/r
-  a[1]+=x*q;a[2]+=y*q;a[3]+=z*q
-  b[1]-=x*q;b[2]-=y*q;b[3]-=z*q
-  return Math.abs(move)
- }
- // Break exact planar symmetry in an editable 3D sketch only.
- if(!flat)atoms.forEach((a,i)=>{if(graph[i].length)a[3]+=.005*Math.sin(7*i)})
- const sizes=atoms.map((_,i)=>radius(i))
- for(let step=0;step<80;step++){
-  let maxMove=0
-  for(const [i,j,d,w] of rules)maxMove=Math.max(maxMove,project(i,j,d,w))
-  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
-   const limit=1.12*(sizes[i]+sizes[j])
-   if(Math.abs(atoms[i][1]-atoms[j][1])<limit&&!connected.has(i*n+j))
-    maxMove=Math.max(maxMove,project(i,j,limit,.35,true))
-  }
-  if(maxMove<.0001)break
- }
- if(atoms.some(a=>a.slice(1,4).some(x=>!Number.isFinite(x)||Math.abs(x)>999)))throw Error('Координаты за пределами редактора.')
- anchor=null
- $('notice').textContent=(flat?'Выровнена плоская схема. ':'Получена приближённая геометрия. ')+(atoms.some(a=>!radii[a[0]])?'Для части атомов принят радиус 1,12 Å. ':'')+'Проверь результат. Можно отменить.'
-}

@@ -181,6 +181,7 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     page.click('#undo')
     assert old==page.evaluate('draft.atoms')
     page.click('#relax')
+    page.wait_for_function("!window.refinementPreview")
     assert abs(page.evaluate('Math.hypot(...[1,2,3].map(k=>draft.atoms[0][k]-draft.atoms[1][k]))')-1.52)<.001
     page.click('#undo')
     assert old==page.evaluate('draft.atoms')

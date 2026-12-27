@@ -7,6 +7,8 @@ function rememberView(){
  if(model&&['build','db'].includes(mode))cameraByRecord.set(model,{angle,tilt,zoom,labels,picked:picked.slice(),anchor})
 }
 function display(p,keep=false){
+window.stopRefinement?.()
+$('optResult').hidden=true
 window.leaveStudio?.()
 $('work').classList.remove('waitingCID')
 chemistry.back($('compoundBack'),mode==='db'&&!p.source&&chemistry.lesson('cid',p.CID))
@@ -80,7 +82,10 @@ $('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3
 if(!edit&&model.dim===3)$('measure').textContent=name
 if(model.dim===2&&!picked.length)$('measure').textContent='Плоская схема · нажми на атом, чтобы узнать его заряд.'
 if(edit&&picked.length>2)$('measure').textContent='Выбрано атомов · '+picked.length
-if(edit)syncEditor()
+if(edit){
+ $('ringViews').hidden=!model.atoms.length
+ syncEditor()
+}
 fitLayer.sync()
 invalidate()}
 function reset(){anchor=null;angle=model.dim===3?.36:0;tilt=model.dim===3?-.31:0;zoom=1;spin=false;$('spin').classList.remove('on');invalidate()}
@@ -88,7 +93,7 @@ function invalidate(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 function draw(){
 queued=false;if(!['build','db'].includes(mode)||!model)return
 if(spin){angle+=.009;invalidate()}
-const result=paintStructure(canvas,model,{angle,tilt,zoom,labels,picked},true)
+const result=paintStructure(canvas,window.refinementPreview||model,{angle,tilt,zoom,labels,picked},true)
 positions=result.positions;bars=result.bars;viewScale=result.scale
 if(mode==='build')assembly.paint()
 }
@@ -107,7 +112,7 @@ const marquee=el('div')
 marquee.id='marquee';marquee.hidden=true;$('viewport').append(marquee)
 canvas.oncontextmenu=e=>{if(mode==='build')e.preventDefault()}
 canvas.onpointerleave=()=>{hoverBond=null;invalidate()}
-canvas.onpointerdown=e=>{hoverBond=null;invalidate();
+canvas.onpointerdown=e=>{if(window.refinementPreview)return;hoverBond=null;invalidate();
 if(!e.isPrimary)return
 if(drag||!model)return
 if(e.button!==0){
@@ -195,3 +200,13 @@ $('less').onclick=()=>resize(.8);$('more').onclick=()=>resize(1.25);$('home').on
 $('spin').onclick=()=>{spin=!spin;$('spin').classList.toggle('on',spin);invalidate()}
 $('labels').onclick=()=>{labels=!labels;$('labels').classList.toggle('on',labels);invalidate()}
 onresize=()=>{invalidate();environment?.draw();focusPanel?.draw()}
+
+function orientEditor(side){
+ if(mode!=='build'||!draft.atoms.length)return
+ const view=ringGeometry.view(draft,picked.at(-1),side)
+ reset()
+ angle=view.angle;tilt=view.tilt
+ invalidate()
+}
+$('lookTop').onclick=()=>orientEditor(false)
+$('lookSide').onclick=()=>orientEditor(true)

@@ -149,5 +149,5 @@ const geometryFit=(()=>{
   const offset=scale(normal,Math.sqrt(2/3)/Math.hypot(...normal))
   return [...vs,...[-1,1].map(sign=>sum.map((x,i)=>x/2+sign*offset[i]))]
  }
- return {inspect,measure,faces,shapes,completeFrame}
+ return {inspect,measure,faces,shapes,completeFrame,rotation}
 })()
