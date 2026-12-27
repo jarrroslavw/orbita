@@ -51,3 +51,36 @@ for(const [id,count,vertices] of [['line',0],['triangle',1,3],['square',1,4],['t
 const distorted=inspect(record([[1,0,0],[0,1,0],[-1,0,.15],[0,-1,0]]),0)
 assert.equal(distorted.fits[0].id,'square')
 assert.ok(Math.abs(distorted.fits[0].rms-Math.atan(.15)*180/Math.PI/Math.sqrt(6))<1e-6)
+
+// A tilted phenyl ring with shuffled indices and a substituent outside its plane.
+{
+ const rings=vm.runInNewContext(read('local-shapes')+';'+read('fit')+';'+read('ring-geometry')+';ringGeometry')
+ const ids=[4,2,3,0,5,1],atoms=[],bonds=[]
+ ids.forEach((i,k)=>{
+  const t=k*Math.PI/3
+  atoms[i]=[6,2,Math.cos(t),Math.sin(t),0]
+  bonds.push([i,ids[(k+1)%6],1+k%2])
+ })
+ atoms.push([1,2.2,2,0,0],[6,3,1,1,0])
+ bonds.push([4,6,1],[2,7,1])
+ const ring={atoms,bonds}
+ const {fixed}=rings.constrain(ring,false)
+ assert.equal(fixed.size,7)
+ assert.deepEqual(atoms[7],[6,3,1,1,0])
+ for(const i of fixed)assert.ok(Math.abs(atoms[i][1]-2)<1e-9)
+ for(const [i,j] of bonds.slice(0,6)){
+  assert.ok(Math.abs(Math.hypot(...[1,2,3].map(k=>atoms[i][k]-atoms[j][k]))-1.397)<1e-9)
+ }
+ for(const edit of [
+  r=>r.bonds.push([4,0,1]),r=>r.bonds.push([7,5,1]),
+  r=>r.atoms[4][4]=1,r=>r.atoms[4][0]=7,r=>r.bonds[1][2]=1,
+  r=>r.bonds.forEach(b=>b[2]=1)
+ ]){
+  const copy=structuredClone(ring)
+  edit(copy)
+  assert.equal(rings.constrain(copy,false).fixed.size,0)
+ }
+ for(const a of atoms)a.splice(1,3,a[2],a[3],0)
+ rings.constrain(ring,true)
+ assert.ok(atoms.every(a=>a[3]===0))
+}

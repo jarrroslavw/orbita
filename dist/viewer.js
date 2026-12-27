@@ -80,7 +80,10 @@ $('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3
 if(!edit&&model.dim===3)$('measure').textContent=name
 if(model.dim===2&&!picked.length)$('measure').textContent='Плоская схема · нажми на атом, чтобы узнать его заряд.'
 if(edit&&picked.length>2)$('measure').textContent='Выбрано атомов · '+picked.length
-if(edit)syncEditor()
+if(edit){
+ $('ringViews').hidden=!model.atoms.length
+ syncEditor()
+}
 fitLayer.sync()
 invalidate()}
 function reset(){anchor=null;angle=model.dim===3?.36:0;tilt=model.dim===3?-.31:0;zoom=1;spin=false;$('spin').classList.remove('on');invalidate()}
@@ -195,3 +198,13 @@ $('less').onclick=()=>resize(.8);$('more').onclick=()=>resize(1.25);$('home').on
 $('spin').onclick=()=>{spin=!spin;$('spin').classList.toggle('on',spin);invalidate()}
 $('labels').onclick=()=>{labels=!labels;$('labels').classList.toggle('on',labels);invalidate()}
 onresize=()=>{invalidate();environment?.draw();focusPanel?.draw()}
+
+function orientEditor(side){
+ if(mode!=='build'||!draft.atoms.length)return
+ const view=ringGeometry.view(draft,picked.at(-1),side)
+ reset()
+ angle=view.angle;tilt=view.tilt
+ invalidate()
+}
+$('lookTop').onclick=()=>orientEditor(false)
+$('lookSide').onclick=()=>orientEditor(true)

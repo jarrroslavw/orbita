@@ -22,7 +22,7 @@ function remember(){
  catch{$('saveState').textContent='Ошибка сохранения';$('notice').textContent='Не удалось сохранить черновик в браузере. Скачай MOL.'}
 }
 function change(fn){let before=structuredClone(draft);$('notice').textContent=''
-try{fn();if(draft.atoms.length>500||draft.bonds.length>999)throw Error('Лимит редактора — 500 атомов и 999 связей.')}
+try{if(fn()===false)return;if(draft.atoms.length>500||draft.bonds.length>999)throw Error('Лимит редактора — 500 атомов и 999 связей.')}
 catch(e){draft=before;picked=[];$('notice').textContent=e.message;display(draft,true);return}
 past.push(before);if(past.length>40)past.shift();future=[];remember();if(mode==='build')display(draft,true)}
 function historyMove(from,to){if(!from.length)return;to.push(draft);draft=from.pop();remember();display(draft);$('notice').textContent=''}
@@ -132,10 +132,13 @@ if(e.key==='Delete'&&picked.length)$('remove').click()})
 // Sketch cleanup by distance projection. No force field or energy estimate.
 function relaxGeometry(){
  const {atoms,bonds}=draft,n=atoms.length
+ const before=atoms.map(a=>a.slice(1,4))
+ const flat=draft.from2D&&atoms.every(v=>v[3]===0)
+ const ring=ringGeometry.constrain(draft,flat)
  const graph=atoms.map(()=>[]),connected=new Set(),rules=[]
  const radius=i=>radii[atoms[i][0]]||1.12
  for(const [i,j,order] of bonds){
-  const length=(radius(i)+radius(j))*[0,1,.88,.78][order]
+  const length=ring.length(i,j)??(radius(i)+radius(j))*[0,1,.88,.78][order]
   graph[i].push({id:j,length,order});graph[j].push({id:i,length,order})
   connected.add(Math.min(i,j)*n+Math.max(i,j))
   rules.push([i,j,length,.65])
@@ -151,19 +154,24 @@ function relaxGeometry(){
    rules.push([u.id,v.id,Math.sqrt(x*x+y*y-2*x*y*Math.cos(degrees*Math.PI/180)),.22])
   }
  })
- const flat=draft.from2D&&atoms.every(v=>v[3]===0)
  function project(i,j,target,w,repel=false){
+  const holdA=ring.fixed.has(i),holdB=ring.fixed.has(j)
+  if(holdA&&holdB)return 0
   const a=atoms[i],b=atoms[j]
   let x=a[1]-b[1],y=a[2]-b[2],z=a[3]-b[3],r=Math.sqrt(x*x+y*y+z*z)
   if(repel&&r>=target)return 0
   if(r<1e-9){r=1e-9;x=r;y=z=0}
-  const move=(target-r)*w/2,q=move/r
-  a[1]+=x*q;a[2]+=y*q;a[3]+=z*q
-  b[1]-=x*q;b[2]-=y*q;b[3]-=z*q
+  const move=(target-r)*w/(holdA||holdB?1:2),q=move/r
+  if(!holdA){a[1]+=x*q;a[2]+=y*q;a[3]+=z*q}
+  if(!holdB){b[1]-=x*q;b[2]-=y*q;b[3]-=z*q}
   return Math.abs(move)
  }
  // Break exact planar symmetry in an editable 3D sketch only.
- if(!flat)atoms.forEach((a,i)=>{if(graph[i].length)a[3]+=.005*Math.sin(7*i)})
+ if(!flat){
+  const seed=graph.map((adj,i)=>!ring.fixed.has(i)&&atoms[i][0]===6&&adj.length>=2&&
+   adj.every(b=>b.order===1&&Math.abs(atoms[b.id][3]-atoms[i][3])<1e-10))
+  seed.forEach((yes,i)=>{if(yes)atoms[i][3]+=.005*Math.sin(7*i+1)})
+ }
  const sizes=atoms.map((_,i)=>radius(i))
  for(let step=0;step<80;step++){
   let maxMove=0
@@ -176,6 +184,11 @@ function relaxGeometry(){
   if(maxMove<.0001)break
  }
  if(atoms.some(a=>a.slice(1,4).some(x=>!Number.isFinite(x)||Math.abs(x)>999)))throw Error('Координаты за пределами редактора.')
+ if(atoms.every((a,i)=>before[i].every((x,k)=>Math.abs(a[k+1]-x)<1e-8))){
+  atoms.forEach((a,i)=>a.splice(1,3,...before[i]))
+  $('notice').textContent='Геометрия уже выровнена.'
+  return false
+ }
  anchor=null
- $('notice').textContent=(flat?'Выровнена плоская схема. ':'Получена приближённая геометрия. ')+(atoms.some(a=>!radii[a[0]])?'Для части атомов принят радиус 1,12 Å. ':'')+'Проверь результат. Можно отменить.'
+ $('notice').textContent=(ring.fixed.size?'Бензольное кольцо выровнено по учебному шаблону. ':flat?'Выровнена плоская схема. ':'Получена приближённая геометрия. ')+(atoms.some(a=>!radii[a[0]])?'Для части атомов принят радиус 1,12 Å. ':'')+'Проверь результат. Можно отменить.'
 }

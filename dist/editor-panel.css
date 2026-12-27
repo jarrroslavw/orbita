@@ -148,3 +148,11 @@
 #work.editing #atomGrid button.on{outline:1px solid #ff9467}
 #work.editing #findAtom,#work.editing #relax{width:100%;margin:6px 0}
 #marquee{position:fixed;pointer-events:none;z-index:1000;border:1px solid #99cfff;background:#64adff24}
+#ringViews{display:none}
+#work.editing #ringViews{display:flex;position:absolute;bottom:14px;left:14px;gap:4px;z-index:2}
+#work.editing #ringViews button{font-size:12px;padding:5px 9px;min-height:32px}
+#editorHelp a{text-decoration:underline}
+@media(max-width:1200px){
+ #work.editing #ringViews{bottom:54px;left:50%;transform:translateX(-50%)}
+ #work.editing #sceneTip{display:none}
+}
