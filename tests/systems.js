@@ -226,6 +226,21 @@ near(ammineGroup.average,(value(ammines,'AgNH3+(aq)')+2*value(ammines,'Ag(NH3)2+
 const reversed=solve(ag.map(R.reverse),{[salt]:.001,'NH3(aq)':.01})
 near(groups(reversed).find(g=>g.ligand==='NH3').average,ammineGroup.average)
 load('coordination-series')
+load('local-shapes')
+load('fit')
+load('complex-structures')
+const structures=run('ComplexStructures')
+const inspectGeometry=run('geometryFit.inspect')
+assert.equal(structures.resolve({metal:'Ag+',ligand:'NH3'},{form:'Ag(NH3)2+2',n:2}),undefined)
+assert.equal(structures.resolve({metal:'Ag+',ligand:'NH3'},{form:'AgN2H6+',n:2}),undefined)
+assert.equal(structures.resolve({metal:'Ag+',ligand:'NH3'},{form:'AgNH3+',n:1}),undefined)
+for(const [metal,ligand,n,form,shape] of [['Ag+','NH3',2,'[Ag(NH3)2]+','line'],['Cu+2','Cl-',4,'CuCl4-2','tetra'],['Cu+2','NH3',4,'Cu(NH3)4+2','octa']]){
+ const record=structures.resolve({metal,ligand},{form,n})
+ const model=structures.scene(record)
+ assert.equal(inspectGeometry(model,0).fits[0].id,shape)
+ assert.equal(model.donors.length,n)
+}
+
 load('system-ui')
 const registry=run('CoordinationSeries')
 for(const [key,expected] of [['nickel',8.31],['chelate',17.67]]){
@@ -241,7 +256,17 @@ for(const [key,expected] of [['nickel',8.31],['chelate',17.67]]){
  const weights=[1]
  for(const r of rs)weights.push(weights.at(-1)*ligand*10**r.k)
  const sum=weights.reduce((a,b)=>a+b)
- for(const s of [g.free,...g.steps])near(s.fraction,weights[s.n]/sum,1e-8)
+ for(const s of [g.free,...g.steps]){
+  near(s.fraction,weights[s.n]/sum,1e-8)
+  const record=structures.resolve(g,s),model=structures.scene(record)
+  assert.equal(model.donors.length,s.n*(key==='nickel'?1:2))
+  assert.equal(model.solvent.length+model.donors.length,6)
+  assert.equal(model.bridges.length,key==='nickel'?0:2*s.n)
+  const measured=inspectGeometry(model,0)
+  assert.equal(measured.fits[0].id,'octa')
+  near(measured.fits[0].rms,0,1e-5)
+  if(key==='chelate')for(let i=0;i<s.n;i++)near(measured.observed[2*i][2*i+1],90)
+ }
  console.log(key,g.steps.map(s=>s.form),g.average)
 }
 const competition=run('examples31.competition')

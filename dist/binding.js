@@ -47,6 +47,12 @@ function bindingSeries(r){
  }
  return series
 }
+function structuralLinks(g,s){
+ const record=ComplexStructures.resolve(g,s)
+ if(!record)return ''
+ const comparison=record.cod?'<a target="_blank" rel="noopener" href="./#cod?q='+record.cod+'">Соль для сравнения · COD '+record.cod+' ↗</a>':''
+ return '<div class="line"><a target="_blank" rel="noopener" href="'+record.source+'">Основание модели ↗</a>'+comparison+'</div>'
+}
 function bindingReport(r){
  const series=bindingSeries(r)
  if(!series.length)return ''
@@ -55,7 +61,7 @@ function bindingReport(r){
   '<p>В этом ряду '+num(g.fraction*100)+' % металла</p>'+
   g.steps.map(s=>'<div class="bindingBar"><span>'+esc(s.form)+'</span><meter max="1" value="'+s.fraction+'"></meter><span>'+num(100*s.fraction)+' %</span></div>').join('')+
   table(['Форма','ммоль/кг','lg Kᵢ','lg βᵢ'],g.steps.map(s=>[s.form,num(1000*s.molal,7),num(s.step,7),num(s.beta,7)]))+
-  g.steps.map(ligandModel).join('')+'</div>').join('')+
+  g.steps.map(s=>ligandModel(s)+structuralLinks(g,s)).join('')+'</div>').join('')+
   '<p>Геометрия показана только для форм с отдельной моделью. Остальные формулы описывают состав.</p><details><summary>Как читать ряды</summary>Для M + iL ⇌ MLᵢ константы получены сложением уравнений по lg K при выбранной температуре. lg Kᵢ = lg βᵢ − lg βᵢ₋₁. Пропущенная или неоднозначная предыдущая ступень отмечена прочерком. n̄ = Σ i·m(MLᵢ)/mΣ(M). Доли и среднее относятся ко всему металлу, включая осадок. В числитель каждого ряда входят только его одноядерные формы с одним типом лиганда. Смешанные комплексы учитываются в балансе. Число лигандов не определяет число донорных атомов.</details></div>'
 }
 function seriesRows(v){

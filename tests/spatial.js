@@ -28,4 +28,11 @@ for(const [id,file,z,n,shape] of [[9008678,14,17,6,'октаэдр'],[9008789,14
 }
 const skew=[[2,4,8,90,90,10],[[6,0,0,0]]]
 assert.equal(shell(skew,0,.8).neighbors.length,2) // translations ±(2,-1,0)
+for(const [id,file,z] of [[1010638,4,7],[1001170,1,8]]){
+ const raw=JSON.parse(read('cod/cells'+file+'.json'))[id]
+ const site=raw[1].findIndex(a=>a[0]===28)
+ const sphere=shell(raw,site)
+ assert.equal(sphere.neighbors.length,6)
+ assert.ok(sphere.neighbors.every(n=>n.z===z))
+}
 console.log('Periodic coordination OK')
