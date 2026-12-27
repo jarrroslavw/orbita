@@ -176,3 +176,16 @@
 #work.editing #optBox input[type=checkbox]{flex:0 0 16px;min-width:0;padding:0}
 #work.editing #optBox label{justify-content:flex-start}
 #work.editing #optBox #optLiftRow[hidden]{display:none}
+#work.editing #optMode,#work.editing #ffAxis{width:100%;margin:9px 0;min-width:0}
+#work.editing #ffSettings label{justify-content:space-between}
+#work.editing #ffCount{width:78px}
+#work.editing #optBox [hidden]{display:none!important}
+#work.editing #optResult .ffList{display:grid;gap:3px;margin:10px 0;max-height:190px;overflow:auto}
+#work.editing #optResult .ffList>*{display:grid;grid-template-columns:28px 1fr 1fr;gap:2px;align-items:center;text-align:right;font-variant-numeric:tabular-nums;padding:6px 9px;font-size:12px;width:100%}
+#work.editing #optResult .ffList>div{position:sticky;top:0;background:#101d2e;color:var(--hint)}
+#optResult .ffList span:first-child{text-align:left}
+#work.editing .ffList button[aria-pressed=true]{background:#183f40;color:#b5ffea;border-color:#73d3bd}
+#optResult #ffPlot{position:static;touch-action:auto;cursor:default;display:block;width:100%;height:auto;background:#0d1624;border-radius:8px;margin:6px 0}
+@media(min-width:781px) and (min-height:640px){
+ #tools #work.editing:not(.studying):has(#ffSettings:not([hidden])) article{position:sticky;top:8px}
+}
