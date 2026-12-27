@@ -76,3 +76,7 @@
 .bindingBar{display:grid;grid-template-columns:minmax(70px,1fr) 1.4fr 1fr;align-items:center;gap:8px;font-size:14px;margin:6px 0}
 .bindingBar meter{width:100%;accent-color:#8dd8bd}
 #seriesForm textarea{width:100%;display:block;border:1px solid #334056;background:#111b2b;color:inherit;padding:10px;border-radius:12px;font:inherit}
+
+.ligandView canvas{display:block;width:100%;height:clamp(215px,32vw,330px);background:radial-gradient(ellipse,#1c3351,#0a101a);cursor:grab;touch-action:none;border-radius:16px;margin:12px 0}
+.ligandView summary{color:#ffb693;font-size:16px}
+.ligandView button{background:#233953;color:#d5ebff}

@@ -48,6 +48,7 @@ function virtualReport(history){
   i?i+'. '+describeStep(action):'Вода',pair.map(v=>num(v.ph)).join(' / '),pair.map(v=>num(v.solid)).join(' / ')])):'')+
  (balance.length?'<details><summary>Баланс элементов · ммоль</summary><p>Оба раствора, осадки и фильтры. H и O исключены из-за обмена с растворителем.</p>'+table(['Элемент','Введено','Найдено','Разница'],balance)+'</details>':'')+
  pair.map((v,i)=>'<details><summary>Стакан '+(i?'B':'A')+' · состав и константы</summary><p>Масса воды '+num(v.ml)+' г. I = '+num(v.result.I)+' моль/кг.</p>'+
+ bindingReport(v.result)+
  (v.result.phases.length?table(['Фаза','SI'],v.result.phases.map(p=>[p.id,num(p.si)])):'')+
  table(['Частица','ммоль','lg a'],v.result.particles.map((s,j)=>[s.id,num(v.result.n[j]*v.ml,7),num(v.result.a[j])]))+
  table(['Запись','Реакция','lg K'],v.result.adjusted.map(r=>[r.id,r.eq,num(r.k,8)]))+'</details>').join('')+

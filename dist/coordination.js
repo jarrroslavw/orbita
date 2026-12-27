@@ -59,28 +59,6 @@ function coordination(root,raw,changed=()=>{},initial={}){
  return {draw,center(i){if(i!==+field.value){field.value=i;update()}}}
 }
 
-function rotatePanel(canvas,view,draw,select=()=>{}){
- let drag
- canvas.onpointerdown=e=>{
-  canvas.setPointerCapture(e.pointerId)
-  drag=[e.clientX,e.clientY,view.angle,view.tilt]
- }
- canvas.onpointermove=e=>{
-  if(!drag)return
-  const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
-  if(Math.hypot(dx,dy)<4&&!drag.moved)return
-  drag.moved=true
-  view.angle=drag[2]+dx*.01;view.tilt=drag[3]+dy*.01;draw()
- }
- canvas.onpointerup=e=>{if(drag&&!drag.moved)select(e.offsetX,e.offsetY);drag=null}
- canvas.onpointercancel=()=>{drag=null}
- canvas.onkeydown=e=>{
-  const delta={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowDown:[0,.12],ArrowUp:[0,-.12]}[e.key]
-  if(!delta)return
-  e.preventDefault();view.angle+=delta[0];view.tilt+=delta[1];draw()
- }
-}
-
 // A local view uses recorded bonds only. Scheme coordinates never enter spatial measurements.
 function moleculeFocus(root,p){
  const is3=p.dim===3
