@@ -108,6 +108,28 @@ const geometryFit=(()=>{
   for(let i=0;i<x;i++)for(let j=i+1;j<x;j++)pairs.push({i,j,actual:observed[i][j]})
   return {k,links,lengths,units,observed,pairs}
  }
+ // Convex hull of unit directions. On a sphere every distinct point is
+ // extreme. Group coplanar triples to avoid false diagonals on square faces.
+ function faces(vs){
+  const eps=1e-8,planes=new Map()
+  const sub=(a,b)=>a.map((x,i)=>x-b[i])
+  const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
+  if(vs.some((v,i)=>vs.slice(0,i).some(u=>Math.hypot(...sub(v,u))<eps)))return []
+  for(let i=0;i<vs.length;i++)for(let j=0;j<i;j++)for(let k=0;k<j;k++){
+   const n=cross(sub(vs[j],vs[i]),sub(vs[k],vs[i])),norm=Math.hypot(...n)
+   if(norm<eps)continue
+   const dist=vs.map(v=>dot(n,sub(v,vs[i]))/norm)
+   if(Math.min(...dist)<-eps&&Math.max(...dist)>eps)continue
+   const ids=dist.flatMap((d,l)=>Math.abs(d)<=eps?[l]:[])
+   const key=ids.join(',')
+   if(planes.has(key))continue
+   const center=[0,1,2].map(d=>ids.reduce((sum,l)=>sum+vs[l][d],0)/ids.length)
+   const u=sub(vs[i],center),v=cross(scale(n,1/norm),u)
+   const azimuth=l=>Math.atan2(dot(v,sub(vs[l],center)),dot(u,sub(vs[l],center)))
+   planes.set(key,ids.sort((a,b)=>azimuth(a)-azimuth(b)))
+  }
+  return [...planes.values()]
+ }
  function inspect(record,k){
   const result=measure(record,k)
   if(result.error)return result
@@ -115,7 +137,7 @@ const geometryFit=(()=>{
   if(x>8)return {...result,error:'Шаблоны рассчитаны на 2–8 соседей. Сейчас '+x+'.'}
   if(x<2)return {...result,error:'Для угла нужны хотя бы два соседа. Сейчас '+x+'.'}
   const fits=shapes.filter(s=>s.sites.length===x).map(s=>match(s,observed,units)).sort((a,b)=>a.rms-b.rms)
-  return {...result,fits}
+  return {...result,fits,faces:faces(units)}
  }
  // Complete an ideal s/p frame from two or more fitted bond directions.
  function completeFrame(vs,count){
@@ -127,5 +149,5 @@ const geometryFit=(()=>{
   const offset=scale(normal,Math.sqrt(2/3)/Math.hypot(...normal))
   return [...vs,...[-1,1].map(sign=>sum.map((x,i)=>x/2+sign*offset[i]))]
  }
- return {inspect,measure,shapes,completeFrame}
+ return {inspect,measure,faces,shapes,completeFrame}
 })()

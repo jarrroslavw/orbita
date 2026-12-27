@@ -40,3 +40,14 @@ assert.equal(inspect(tri,1).lengths[0],2)
 assert.ok(inspect({...tri,dim:2},0).error)
 assert.ok(inspect(record([[null,1,0],[1,0,0]]),0).error)
 assert.ok(inspect({...tri,bonds:[...tri.bonds,tri.bonds[0]]},0).error)
+
+for(const [id,count,vertices] of [['line',0],['triangle',1,3],['square',1,4],['tetra',4,3],['octa',8,3],['cube',6,4],['antiprism',10]]){
+ const vs=shapes.find(s=>s.id===id).sites.map((v,i)=>v.map(x=>x*(i+1))).reverse()
+ const result=inspect(record(vs),0)
+ assert.equal(result.faces.length,count,id)
+ if(vertices)assert.ok(result.faces.every(face=>face.length===vertices),id)
+ assert.ok(result.fits[0].rms<1e-5)
+}
+const distorted=inspect(record([[1,0,0],[0,1,0],[-1,0,.15],[0,-1,0]]),0)
+assert.equal(distorted.fits[0].id,'square')
+assert.ok(Math.abs(distorted.fits[0].rms-Math.atan(.15)*180/Math.PI/Math.sqrt(6))<1e-6)

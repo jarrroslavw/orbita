@@ -48,6 +48,16 @@ header strong{display:none}header{justify-content:center;gap:25px}
  .catalogue section{height:258px}
  .catalogue #sitePick,.catalogue #anglePick{height:32px;margin:4px 0}
 }
+
+.catalogue .rail button{white-space:nowrap}
+.catalogue h2{color:#ffab89}
+.catalogue #anglePick{border-color:#965d49}
+.catalogue section{padding-right:4px}
+@media(max-width:680px){
+ .catalogue .rail button{font-size:clamp(10px,2.9vw,12px)}
+ .catalogue footer{left:3%;right:3%;gap:6px}
+ .catalogue section{padding:0}
+}
 </style><main><canvas tabindex="0" aria-label="Вращайте молекулу перетаскиванием"></canvas>
 <header><strong><a target="_top" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px" href="./#start" title="На главную"><svg width="40" height="40" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Orbita</a></strong><div id="browse" hidden><input type="search" placeholder="Формула, имя, CID" aria-label="Поиск молекулы"><select aria-label="Молекула из каталога"><option value="">Загружаем каталог…</option></select></div></header>
 <section><small></small><h1></h1><article></article><select id="sitePick" aria-label="Центральный атом" hidden></select><select id="anglePick" aria-label="Угол между связями" hidden></select><h2 aria-live="polite"></h2><p></p><a id="recordLink" target="_top" hidden></a></section>
@@ -60,10 +70,16 @@ const data=[
 ['Аммиак','Тригональная пирамида','Три атома водорода образуют основание пирамиды. Атом азота находится над этой плоскостью.',106.7,'Угол H–N–H составляет около 106,7°. Одна неподелённая пара сжимает угол по сравнению с тетраэдрическим.','У азота три связи и одна неподелённая пара. Голубая область условно показывает её положение.','Из-за пирамидальной формы диполи связей не компенсируются. Отрицательный полюс находится со стороны азота.'],
 ['Метан','Тетраэдр','Четыре атома водорода находятся в вершинах правильного тетраэдра. Атом углерода расположен в его центре.',109.47,'Все углы H–C–H одинаковы и равны примерно 109,47°. При таком расположении четыре направления равноценны.','Все четыре электронные области углерода заняты связями C–H. Неподелённых пар у центрального атома нет.','Связи C–H слабо полярны. Благодаря симметрии тетраэдра их диполи полностью компенсируются.']]
 let m=0,t=0,target=0,a,b,auto=false,running=false,drag,last='',W,H
-const steps=['Модель','Угол','Пары','Диполь'].map((s,i)=>{let el=document.createElement('button');el.innerHTML='<i></i>'+s;el.style.left=i*100/3+'%';$('.rail').append(el);el.onclick=()=>go(i*100);return el})
+let steps
+function timeline(names){
+$('.rail').replaceChildren()
+slider.max=(names.length-1)*100
+steps=names.map((s,i)=>{let el=document.createElement('button');el.innerHTML='<i></i>'+s;el.style.left=i*100/(names.length-1)+'%';$('.rail').append(el);el.onclick=()=>go(i*100);return el})
+}
+timeline(['Модель','Угол','Пары','Диполь'])
 function run(v){running=v;play.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" style="fill:currentColor"><path d="'+(v?'M7 5h3v14H7zM14 5h3v14h-3z':'M8 5l11 7-11 7z')+'"/></svg>';play.setAttribute('aria-label',v?'Пауза':'Воспроизвести')}
-function go(x){run(false);target=Math.max(0,Math.min(300,x))}
-play.onclick=()=>{if(t>299)t=target=0;run(!running)}
+function go(x){run(false);target=Math.max(0,Math.min(+slider.max,x))}
+play.onclick=()=>{if(t>=slider.max-1)t=target=0;run(!running)}
 reset.onclick=()=>{a=[-.33,.83,.32,.4][m];b=[-.26,.26,-.24,-.25][m];auto=false;spin.classList.remove('on')}
 spin.onclick=()=>{auto=!auto;spin.classList.toggle('on',auto)}
 function lesson(i){m=i;reset.click();go(0);t=0;last=''}
@@ -95,13 +111,13 @@ let time=0
 function frame(now){
 requestAnimationFrame(frame);let dt=min(50,now-time);time=now
 if(auto)a+=dt*.00042
-if(running){t=target=min(300,t+dt*.017);if(t===300)run(false)}
+if(running){t=target=min(+slider.max,t+dt*.017);if(t===+slider.max)run(false)}
 t+=matchMedia('(prefers-reduced-motion: reduce)').matches?target-t:.13*(target-t);if(abs(t-target)<.05)t=target
 let key=[m,t,a,b].join();if(last===key)return;last=key
 let d=data[m],j=Math.round(t/100),angle=d?.[3]*PI/360,u=max(0,1-abs(t-100)/100),v=max(0,1-abs(t-200)/100),w=max(0,(t-200)/100)
-slider.value=t;$('.rail').style.setProperty('--f',t/3+'%')
+slider.value=t;$('.rail').style.setProperty('--f',100*t/slider.max+'%')
 steps.forEach((e,i)=>e.classList.toggle('on',i===j))
-$('footer span').textContent='0'+(j+1)+' / 04'
+$('footer span').textContent='0'+(j+1)+' / 0'+steps.length
 if(m===3){catalogue.draw(j);return}
 $('small').textContent=['AX₂E₂','AX₃E','AX₄'][m]+'  ·  VSEPR'
 $('h1').textContent=d[0];$('article').textContent=['H₂O','NH₃','CH₄'][m]
@@ -131,5 +147,5 @@ if(u){g.globalAlpha=u;g.beginPath();g.arc(ox,oy,D*.65,PI/2-angle,PI/2+angle);g.l
 if(w){g.globalAlpha=w;label(['μ ≈ 1,85 D','μ ≈ 1,47 D','μ = 0'][m],0,-S*1.29);g.globalAlpha=1}
 g.restore()}
 requestAnimationFrame(frame)
-</script><script src="geometry-catalog.js?v=108674d5bc11"></script></html>
+</script><script src="geometry-catalog.js?v=378d473c3143"></script></html>
 

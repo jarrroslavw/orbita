@@ -47,7 +47,19 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     frame.locator('aside button').nth(1).click()
     page.set_viewport_size({'width':390,'height':840})
     # Ethanol, carbon C2 in the default oxygen view
-    canvas.click(position={'x':236,'y':274})
+    # Locate the rendered atom from its canvas label, independent of viewport.
+    canvas.evaluate('''c=>{
+      const g=c.getContext('2d'),draw=g.fillText.bind(g)
+      g.fillText=(name,x,y,...args)=>{
+       if(name==='C2'){const pt=new DOMPoint(x,y).matrixTransform(g.getTransform())
+        c.point={x:pt.x*c.clientWidth/c.width,y:pt.y*c.clientHeight/c.height}}
+       draw(name,x,y,...args)
+      }
+    }''')
+    frame.locator('aside button').nth(1).click()
+    pt=canvas.evaluate('c=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(c.point))))')
+    assert pt
+    canvas.click(position=pt)
     expect(frame.locator('#sitePick')).to_have_value('1')
     page.set_viewport_size({'width':1366,'height':840})
     page.emulate_media(reduced_motion='no-preference')
@@ -60,9 +72,21 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':844})
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert frame.locator('nav button').count()==0
+    frame.locator('#browse input').fill('297')
+    frame.locator('#browse input').press('Enter')
+    expect(frame.locator('.rail button')).to_have_count(5)
+    frame.locator('.rail button').nth(2).click()
+    expect(frame.locator('section p')).to_contain_text('Граней 4')
+    frame.locator('.rail button').nth(3).click()
+    expect(frame.locator('section p')).to_contain_text('109,47°')
+    frame.locator('.rail button').last.click()
+    expect(frame.locator('h2')).to_contain_text('Тетраэдр')
+    expect(frame.locator('section p')).to_contain_text('Δ 0°')
+    assert frame.locator('body').evaluate('e=>e.scrollWidth<=e.clientWidth')
     frame.locator('#browse input').fill('вода')
     picker.select_option('lesson0')
     expect(frame.locator('h1')).to_have_text('Вода')
+    expect(frame.locator('.rail button')).to_have_count(4)
     page.goto(base+'#atlas')
     expect(page.locator('#pubCount')).to_contain_text('694 записи')
     expect(page.locator('#ligCount')).to_contain_text('52 записи')
