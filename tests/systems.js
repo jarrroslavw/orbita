@@ -213,3 +213,63 @@ for(const [a,b,name] of [['BaCl2','Na2SO4','BaSO4'],['CaCl2','NaF','CaF2'],['CaC
  near(f[0].solid,0)
 }
 console.log('Free solution bench OK')
+
+load('binding')
+const groups=run('bindingSeries')
+const ammines=solve(ag,{[salt]:.001,'NH3(aq)':.01})
+const ammineGroup=groups(ammines).find(g=>g.ligand==='NH3')
+near(ammineGroup.steps[0].step,3.31)
+near(ammineGroup.steps[1].beta,7.22)
+near(ammineGroup.steps[1].step,3.91)
+near(ammineGroup.total,.001)
+near(ammineGroup.average,(value(ammines,'AgNH3+(aq)')+2*value(ammines,'Ag(NH3)2+(aq)'))/.001)
+const reversed=solve(ag.map(R.reverse),{[salt]:.001,'NH3(aq)':.01})
+near(groups(reversed).find(g=>g.ligand==='NH3').average,ammineGroup.average)
+load('system-ui')
+const competition=run('examples31.competition')
+const competing=solve(competition.lines.map(i=>reaction('minteq.v4:'+i)),
+ Object.fromEntries(Object.entries(competition.feed).map(([f,n])=>[S(f).id,n])),{spectators:[S('NO3-')]})
+assert.ok(competing.phases[0].n>0)
+assert.equal(groups(competing).filter(g=>g.ligand==='NH3'||g.ligand==='Cl-').length,4)
+console.log('Competition',groups(competing).map(g=>[g.metal,g.ligand,g.average]))
+
+load('bank')
+run("const number=(s,min,max)=>{const v=Number(s);if(!(v>=min&&v<=max))throw Error('number');return v}")
+const chain=run('seriesRows')
+const chainInput={metal:'Ag+',ligand:'NH3',kind:'lg Kᵢ',temp:'298.15',steps:'AgNH3+ 3.31\nAg(NH3)2+ 3.91',source:'control',conditions:'ideal'}
+function chainResult(v){
+ const eq=chain(v).map(raw=>R.parse(run('customReaction')(raw)))
+ const result=solve(eq,{'Ag+(aq)':.001,'NH3(aq)':.01,'NO3-(aq)':.001},{spectators:[S('NO3-')]})
+ return groups(result)[0]
+}
+const stepwise=chainResult(chainInput)
+const cumulative=chainResult({...chainInput,kind:'lg βᵢ',steps:'AgNH3+ 3.31\nAg(NH3)2+ 7.22'})
+near(stepwise.average,cumulative.average,1e-10)
+near(stepwise.steps[1].beta,7.22)
+assert.throws(()=>chain({...chainInput,steps:'Ag(NH3)2+ 7.22'}))
+console.log('Stepwise and cumulative coordination OK')
+
+// Cross-check the general solution with a scalar free ligand balance.
+let lo=0,hi=.01
+for(let j=0;j<80;j++){
+ const l=(lo+hi)/2,b1=10**3.31*l,b2=10**7.22*l*l
+ if(l+.001*(b1+2*b2)/(1+b1+b2)>.01)hi=l
+ else lo=l
+}
+near(stepwise.average,(.01-lo)/.001,1e-8)
+const longChain=chainResult({...chainInput,steps:'AgNH3+ 3\nAg(NH3)2+ 2\nAg(NH3)3+ 1\nAg(NH3)4+ 0'})
+near(longChain.steps[3].beta,6)
+const phaseCells=Object.assign({},...[7,10,14,15].map(n=>JSON.parse(read('cod/cells'+n+'.json'))))
+const symbols=JSON.parse(read('elements.json')).map(row=>row[1])
+for(const [name,[,id,formula,other]] of Object.entries(run('Species').solids)){
+ const phase=S(formula,'s',name)
+ assert.equal(phase.cod,id)
+ assert.ok(phaseCells[other]?.[1].length)
+ const count={}
+ for(const [z] of phaseCells[id][1])count[symbols[z-1]]=(count[symbols[z-1]]||0)+1
+ assert.equal(Object.keys(count).length,Object.keys(phase.atoms).length)
+ const ratios=Object.entries(phase.atoms).map(([symbol,n])=>count[symbol]/n)
+ assert.ok(ratios.every(x=>Number.isInteger(x)&&x===ratios[0]),name)
+}
+assert.equal(S('AgBr','s','Cerargyrite').cod,undefined)
+console.log('Independent ligand balance and COD cell stoichiometry OK')

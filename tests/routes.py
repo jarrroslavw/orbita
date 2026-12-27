@@ -82,4 +82,5 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     assert page.evaluate('[angle,tilt,zoom]')==before
     assert not errors,errors
     browser.close()
+    server.shutdown()
     print('Atlas, lab and geometry OK')

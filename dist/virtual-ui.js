@@ -42,12 +42,14 @@ function virtualReport(history){
  }
  const spectators=pair.map((v,i)=>v.inert.length?(i?'B':'A')+' · '+v.inert.join(', '):'').filter(Boolean)
  return '<div class="glassPair">'+pair.map(glass).join('')+'</div>'+
+ phaseLinks(pair.flatMap(v=>v.result.phases.filter(p=>p.n>0||v.filters[p.id.split('(s)')[0]])))+
  (changes.length?'<p class="outcome">'+changes.join('<br>')+'</p>':'')+
  (spectators.length?'<p>Без реакций в модели · '+esc(spectators.join(' / '))+'</p>':'')+
  (action?'<h3>Ход опыта</h3>'+table(['Шаг','pH A / B','Осадок, ммоль A / B'],history.map(({pair,action},i)=>[
   i?i+'. '+describeStep(action):'Вода',pair.map(v=>num(v.ph)).join(' / '),pair.map(v=>num(v.solid)).join(' / ')])):'')+
  (balance.length?'<details><summary>Баланс элементов · ммоль</summary><p>Оба раствора, осадки и фильтры. H и O исключены из-за обмена с растворителем.</p>'+table(['Элемент','Введено','Найдено','Разница'],balance)+'</details>':'')+
  pair.map((v,i)=>'<details><summary>Стакан '+(i?'B':'A')+' · состав и константы</summary><p>Масса воды '+num(v.ml)+' г. I = '+num(v.result.I)+' моль/кг.</p>'+
+ bindingReport(v.result)+
  (v.result.phases.length?table(['Фаза','SI'],v.result.phases.map(p=>[p.id,num(p.si)])):'')+
  table(['Частица','ммоль','lg a'],v.result.particles.map((s,j)=>[s.id,num(v.result.n[j]*v.ml,7),num(v.result.a[j])]))+
  table(['Запись','Реакция','lg K'],v.result.adjusted.map(r=>[r.id,r.eq,num(r.k,8)]))+'</details>').join('')+
@@ -105,7 +107,7 @@ pages.virtual=['Виртуальная лаборатория',(params,steps)=>{
   try{
    if(!bank)bank=new Map((await readBank()).map(r=>[r.id,r]))
    if(!view.isConnected)return
-   worker=activeWorker=new Worker('system-worker.js?v=506d0b7561a9')
+   worker=activeWorker=new Worker('system-worker.js?v=35df30030088')
    const next=reset?[]:history.slice()
    if(!next.length){
     const pair=VirtualLab.start()

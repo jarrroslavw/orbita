@@ -1,5 +1,6 @@
 'use strict'
 const examples31={
+ competition:{label:'Ag⁺ и Cu²⁺ · NH₃ и Cl⁻',file:'minteq.v4',lines:[534,3416,3424,3432,3472,878,886,838,846,854,862,2038,2046,2054,2062,2094,2102,2110,2118,11412],feed:{'Ag+':.001,'Cu+2':.0001,'Cl-':.0012,NH3:.003,'NH4+':.01,'NO3-':.01}},
  water:{label:'Вода · автопротолиз',file:'phreeqc',lines:[212],feed:{}},
  agcl:{label:'AgCl · растворимость',file:'minteq.v4',lines:[11412],feed:{'AgCl(s)@Cerargyrite':.001}},
  rain:{label:'CO₂ и вода',file:'minteq.v4',lines:[534,4600,4608,12625],feed:{'CO2(g)':.001}},
@@ -41,11 +42,12 @@ function presentSolution(r){
  const linear=row=>row.map((v,i)=>v?num(v)+' × '+labels[i]:'').filter(Boolean).join(' + ')
  return '<small>1 кг воды · '+num(reactions[0].temp)+' K</small><h2>'+(ph<0?'Равновесный состав':'pH '+num(-r.a[ph],8))+'</h2>'+
  '<p>'+activityLabels[r.model]+' · I = '+num(r.I,8)+' моль/кг · итераций по активностям '+r.iteration+'</p>'+
+ bindingReport(r)+
  (r.used.length?table(['Ион или пара',r.model==='sit'?'ε, кг/моль':'Размер, Å'],r.used.map(([id,v])=>[id,num(v,9)])):'')+
  (r.gases?.length?table(['Газ','Давление, атм'],r.gases.map(g=>[g.id,num(g.pressure,8)]))+'<p>Сумма парциальных давлений · '+num(r.pressure,8)+' атм. Газ идеальный, пары воды исключены.</p>':'')+
  (r.phases?.length?'<h3>Твёрдые фазы</h3>'+table(['Фаза','моль','Δn, моль','SI до','SI'],r.phases.map(p=>[p.id,num(p.n,8),num(p.delta),num(p.before),num(p.si)]))+
  (r.baselineError?'<p>'+esc(r.baselineError)+'</p>':'')+'<p>SI до · гипотетическое полное растворение всего запаса. Δn &gt; 0 означает осаждение. При наличии фазы SI ≈ 0, при отсутствии SI ≤ 0. Кинетика не учитывается.</p>'+
- r.phases.filter(p=>p.cod).map(p=>'<a href="./#cod?q='+p.cod+'">COD '+p.cod+' ↗</a>').join(' · '):'')+
+ phaseLinks(r.phases):'')+
  table(['Частица','моль','lg a'],labels.map((s,i)=>[s,num(r.n[i],8),num(r.a[i],8)]))+
  '<p>Итераций Ньютона · '+r.iterations+'. Оценка по отношению диагоналей QR · '+num(r.ratio)+'.</p>'+
  table(['Невязка','Максимум'],[['Баланс',num(r.mass)],['Заряд',num(r.charge)],['lg Q − lg K',num(r.action)]])+
@@ -75,6 +77,7 @@ async function systemScreen(params){
   stop();settings.replaceChildren();pick.replaceChildren()
   try{
    const sample=examples31[recipe.value]
+   if(recipe.value==='competition')pick.innerHTML='<p>Сокращённая модель MINTEQ v4. Для Cu включена только первая ступень связывания NH₃. Учитываются гидролиз, хлорокомплексы и AgCl. Другие осадки исключены.</p>'
    let rows
    if(sample)rows=sample.lines.map(i=>byId.get(sample.file+':'+i))
    else{
@@ -183,7 +186,7 @@ async function systemScreen(params){
     if(data.revision!==bankRevision)throw Error('Несовместимая версия температурных данных.')
     for(const r of reactions)if(r.file&&data.curves[r.id])curves[r.id]=data.curves[r.id]
    }
-   const w=activeWorker=worker=new Worker('system-worker.js?v=506d0b7561a9')
+   const w=activeWorker=worker=new Worker('system-worker.js?v=35df30030088')
    output.textContent='Расчёт…'
    w.onerror=()=>{w.terminate();output.textContent='Не удалось запустить решатель.'}
    w.onmessage=({data})=>{

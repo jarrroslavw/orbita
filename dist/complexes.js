@@ -27,7 +27,7 @@ if(typeof pages!=='undefined')pages.complexes=['Комплексы',()=>experime
  const r=calc(L)
  out.innerHTML='<small>В комплексе · % всего металла</small><h2>'+num(100*r.bound/M)+' %</h2>'+
  table(['Форма','ммоль/л'],[['Свободный металл',num(1000*r.metal)],['Комплекс',num(1000*r.bound)],['Свободный активный лиганд',num(1000*r.free)],['Другие несвязанные формы лиганда',num(1000*r.protonated)],['В осадке',num(1000*r.solid)]])+
- '<p>Среднее число лигандов на атом металла во всей системе '+num(r.average)+'. β = '+num(beta)+'.</p><p>'+
+ '<a href="#system?example=competition">Ступенчатые равновесия и конкуренция →</a><p>Среднее число лигандов на атом металла во всей системе '+num(r.average)+'. β = '+num(beta)+'.</p><p>'+
  (cu?'Фиксированный pH, идеальный раствор. Только Cu²⁺, тетрааммин, NH₃/NH₄⁺ и Cu(OH)₂. Промежуточные комплексы и гидролиз исключены.':fe?'Учебная модель FeSCN²⁺ в кислой среде при подавленном гидролизе. Другие комплексы и протонирование не включены.':'20 °C, I = 0,1 М. Условная константа K′ = K · α. Доля Y⁴⁻ задаётся пользователем, 1 означает предельный случай. <a href="https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Analytical_Chemistry_2.1_by_David_Harvey/Analytical_Chemistry_2.1_%28Harvey%29/16%3A_Appendix/16.12%3A_Formation_Constants">Harvey · таблица K</a>')+
  '</p><a href="#constants">Источники</a>'+(mg?' · <a href="./#complex">Для сравнения — гидратация Mg²⁺ без ЭДТА</a>':'')
  graph(out,'Общий лиганд, ммоль/л',['В комплексе, %','В осадке, %','Свободно, %'],span(0,L||M*2).map(x=>{
