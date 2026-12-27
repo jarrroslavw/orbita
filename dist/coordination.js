@@ -94,7 +94,7 @@ function moleculeFocus(root,p){
  else panel.onclick=e=>hit(e.offsetX,e.offsetY)
  panel.setAttribute('aria-label',is3?'Окружение атома. Вращение стрелками':'Плоская схема связей')
  function update(){
-  const i=+field.value,near=links[i],xyz=j=>p.atoms[j].slice(1,4)
+  const i=+field.value,near=links[i],metrics=geometryFit.measure(p,i)
   const included=new Set([i])
   if(+depth.value===0)p.atoms.forEach((a,j)=>included.add(j))
   else for(let n=0;n<+depth.value;n++)for(const j of [...included])for(const [v] of links[j])included.add(v)
@@ -105,17 +105,19 @@ function moleculeFocus(root,p){
   q('p').textContent='Заряд по записи '+(p.atoms[i][4]??'—')+' · соседей '+near.length
   const list=q('.sphere .rowTools')
   list.replaceChildren()
-  const angles=[]
-  for(const [j,k] of near){
-   const b=el('button',(['','— ','= ','≡ '][k]||'особая · ')+label(j)+(is3?' · '+spatial.measure('distance',[xyz(i),xyz(j)]).toFixed(3)+' Å':''))
+  near.forEach(([j,k],index)=>{
+   const d=metrics.lengths?.[index]
+   const b=el('button',(['','— ','= ','≡ '][k]||'особая · ')+label(j)+(d!=null?' · '+d.toFixed(3)+' Å':''))
    b.onclick=()=>center(j);list.append(b)
-   if(is3)for(const [t] of near)if(t<j){
-    const value=spatial.measure('angle',[xyz(t),xyz(i),xyz(j)])
-    if(value!=null)angles.push(label(t)+'–'+label(i)+'–'+label(j)+'  '+value.toFixed(1)+'°')
-   }
+  })
+  q('.angles').textContent=(metrics.pairs||[]).map(({i:a,j:b,actual})=>
+   [label(near[a][0]),label(i),label(near[b][0])].join('–')+'  '+actual.toFixed(2)+'°').join('   ·   ')
+  q('.hint').textContent=(metrics.error||'Измерения по координатам этой записи.')+' '+(near.length?'Выбери соседа, чтобы перейти к нему.':'Для атома нет записанных связей.')
+  if(is3&&p.CID!=null&&p.bonds.length){
+   const open=el('a','Разобрать в практикуме →')
+   open.href='#geometry?cid='+encodeURIComponent(p.CID)+'&atom='+i
+   q('.hint').append(' ',open)
   }
-  q('.angles').textContent=angles.join('   ·   ')
-  q('.hint').textContent=(is3?'Измерения по координатам этой записи. ':'Только схема связей без пространственных измерений. ')+(near.length?'Выбери соседа, чтобы перейти к нему.':'Для атома нет записанных связей.')
   draw()
  }
  field.onchange=depth.onchange=update

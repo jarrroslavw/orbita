@@ -110,7 +110,7 @@ let tab=crystal||comparing?'crystalTab':lesson?'learn':({db:'database',build:'co
 for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab||a.id==='atlas'&&['database','crystalTab'].includes(tab))
 if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2',new URLSearchParams(h.split('?')[1]))
 else if(geometry){
- const frame=$('geometry'),src='geometry.html?v=c4869dba55df'+(geometryParams?'&'+geometryParams.slice(1):'')
+ const frame=$('geometry'),src='geometry.html?v=ca09484d4f23'+(geometryParams?'&'+geometryParams.slice(1):'')
  if(frame.getAttribute('src')!==src||geometryParams||draft?.bonds.length)frame.src=src
 }
 else if(catalog)cards()

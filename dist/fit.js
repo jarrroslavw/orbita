@@ -88,20 +88,56 @@ const geometryFit=(()=>{
    pairs.push({i,j,actual:observed[i][j],reference:shape.angles[order[i]][order[j]]})
   return {id:shape.id,name:shape.name,rms:Math.sqrt(best/pairs.length),aligned,pairs}
  }
- function inspect(record,k){
+ function measure(record,k){
   if(!record?.atoms[k])return {error:'Выбери центральный атом.'}
   const {links,x}=localShapes.environment(record,k)
   if(record.dim!==3||record.from2D&&record.atoms.every(a=>a[3]===0))
    return {error:'Плоская схема. Задай пространственные координаты для сравнения.'}
-  if(x<2||x>8)return {error:'Для сравнения нужно от 2 до 8 связанных соседей. Сейчас '+x+'.'}
+
+  if(new Set(links.map(l=>l.i)).size!==x||links.some(l=>!record.atoms[l.i]))
+   return {error:'Проверь повторные связи и номера соседей.'}
   const origin=record.atoms[k].slice(1,4)
+  if(origin.length!==3||[k,...links.map(l=>l.i)].some(i=>!origin.every((_,j)=>Number.isFinite(record.atoms[i][j+1]))))
+   return {error:'Нужны три координаты каждого атома.'}
   const vectors=links.map(({i})=>origin.map((c,j)=>record.atoms[i][1+j]-c))
   const lengths=vectors.map(v=>Math.hypot(...v))
   if(lengths.some(x=>!Number.isFinite(x)||x<1e-7))return {error:'Координаты центра и соседа совпадают или не заданы.'}
   const units=vectors.map((v,i)=>scale(v,1/lengths[i]))
   const observed=matrix(units)
+  const pairs=[]
+  for(let i=0;i<x;i++)for(let j=i+1;j<x;j++)pairs.push({i,j,actual:observed[i][j]})
+  return {k,links,lengths,units,observed,pairs}
+ }
+ // Convex hull of unit directions. On a sphere every distinct point is
+ // extreme. Group coplanar triples to avoid false diagonals on square faces.
+ function faces(vs){
+  const eps=1e-8,planes=new Map()
+  const sub=(a,b)=>a.map((x,i)=>x-b[i])
+  const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
+  if(vs.some((v,i)=>vs.slice(0,i).some(u=>Math.hypot(...sub(v,u))<eps)))return []
+  for(let i=0;i<vs.length;i++)for(let j=0;j<i;j++)for(let k=0;k<j;k++){
+   const n=cross(sub(vs[j],vs[i]),sub(vs[k],vs[i])),norm=Math.hypot(...n)
+   if(norm<eps)continue
+   const dist=vs.map(v=>dot(n,sub(v,vs[i]))/norm)
+   if(Math.min(...dist)<-eps&&Math.max(...dist)>eps)continue
+   const ids=dist.flatMap((d,l)=>Math.abs(d)<=eps?[l]:[])
+   const key=ids.join(',')
+   if(planes.has(key))continue
+   const center=[0,1,2].map(d=>ids.reduce((sum,l)=>sum+vs[l][d],0)/ids.length)
+   const u=sub(vs[i],center),v=cross(scale(n,1/norm),u)
+   const azimuth=l=>Math.atan2(dot(v,sub(vs[l],center)),dot(u,sub(vs[l],center)))
+   planes.set(key,ids.sort((a,b)=>azimuth(a)-azimuth(b)))
+  }
+  return [...planes.values()]
+ }
+ function inspect(record,k){
+  const result=measure(record,k)
+  if(result.error)return result
+  const {links,units,observed}=result,x=links.length
+  if(x>8)return {...result,error:'Шаблоны рассчитаны на 2–8 соседей. Сейчас '+x+'.'}
+  if(x<2)return {...result,error:'Для угла нужны хотя бы два соседа. Сейчас '+x+'.'}
   const fits=shapes.filter(s=>s.sites.length===x).map(s=>match(s,observed,units)).sort((a,b)=>a.rms-b.rms)
-  return {k,links,lengths,fits}
+  return {...result,fits,faces:faces(units)}
  }
  // Complete an ideal s/p frame from two or more fitted bond directions.
  function completeFrame(vs,count){
@@ -113,5 +149,5 @@ const geometryFit=(()=>{
   const offset=scale(normal,Math.sqrt(2/3)/Math.hypot(...normal))
   return [...vs,...[-1,1].map(sign=>sum.map((x,i)=>x/2+sign*offset[i]))]
  }
- return {inspect,shapes,completeFrame}
+ return {inspect,measure,faces,shapes,completeFrame}
 })()
