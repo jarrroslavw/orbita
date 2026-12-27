@@ -78,3 +78,11 @@ python scripts/temperature.py <каталог_database> извлекает из 
 | Halite | 9008678 | 9008789 |
 
 Для PbI₂ константа без указанного политипа не позволяет выбрать решётку. В интерфейсе указан пример. При обновлении каталога проверьте названия, пространственные группы и наличие ячеек. tests/systems.js сверяет атомные отношения основной ячейки с формулой и наличие записи для сравнения.
+
+### Ряды никеля и структурные аналоги
+
+Источник констант — Martell и Smith, Critical Stability Constants, по [таблице Harvey, разделы Ammonia и Ethylenediamine](https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Analytical_Chemistry_2.1_by_David_Harvey/Analytical_Chemistry_Volume_I_%28Harvey%29/10%3A_Appendix/10.12%3A_Formation_Constants). Для Ni²⁺ при 25 °C и I → 0 взяты десятичные логарифмы ступенчатых констант. При переносе в моляльный стандарт пренебрегаем отличием массы литра воды от 1 кг. Примеры учебные, без температурной экстраполяции. Суммы логарифмов для Ni(NH₃)₆²⁺ и Ni(en)₃²⁺ составляют 8,31 и 17,67 соответственно. В обозначениях банка en задаётся как NH2CH2CH2NH2. Суммарный состав C2H8N2 не является однозначным ключом.
+
+[Замещение воды аммиаком](https://sitesmedia.s3.amazonaws.com/chem/files/2013/01/Coordination_chemistry_Primer.pdf) и [хелатирование никеля](https://chem.libretexts.org/Ancillary_Materials/Laboratory_Experiments/Wet_Lab_Experiments/MIT_Labs/Lab_1%3A_Chemical_Equilibrium/Experiment_1%3A_Coordination_Chemistry_-_Nickel_Complexes) представлены идеализированными октаэдрами. Для en показан скелет N–C–C–N, два донорных места смежны. Угол захвата идеализирован. Изомер и конформация цикла из lg K не следуют. У тетрааммина Cu²⁺ две аксиальные связи с водой условно удлинены, для тетрахлорокупрата выбран тетраэдрический эталон ([учебные схемы](https://chemguide.co.uk/inorganic/complexions/ligandexch.html)).
+
+В локальном каталоге COD 1001170 и 1010638 доступны координационные сферы NiO₆ и NiN₆ в кристаллах. COD 2208391, 1010670 и 2001811 — карточки солей для сравнения с Ni(en)₃²⁺, Ag(NH₃)₂⁺ и CuCl₄²⁻. Наличие записи в индексе не гарантирует локальную ячейку. Координаты кристаллов не переносятся в расчёт раствора.

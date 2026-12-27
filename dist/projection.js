@@ -28,6 +28,7 @@ if(main&&mode==="build"){if(anchor&&anchor.n===atoms.length&&anchor.W===W&&ancho
 positions=atoms.map(([n,X,Y,Z,q],i)=>{
 let x=X-C[0],y=Y-C[1],z=Z-C[2],v=z*ca-x*sa
 return {i,n,q,x:W/2+(x*ca+z*sa)*S,y:H/2+(main&&mode==="build"?(W<560?13:0):-10)-(y*ct-v*st)*S,z:v*ct+y*st,r:Math.max(3,S*(n===1?.23:n===6?.36:.39))}})
+if(style?.underlay)style.underlay(ctx,positions,W,H,S)
 if(model.frame){
  const projectCell=([X,Y,Z])=>{
   const x=X-C[0],y=Y-C[1],z=Z-C[2],v=z*ca-x*sa
@@ -53,7 +54,7 @@ grad.addColorStop(0,'white');grad.addColorStop(.23,color);grad.addColorStop(.93,
 ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
 if(picked.includes(i)){ctx.strokeStyle='#ff9365';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
 if(labels||q&&!model.cell||model.dim===2||picked.includes(i)){
-ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(18,Math.max(12,r*.7))+'px Arial';ctx.fillStyle='white';ctx.lineWidth=2;ctx.strokeStyle='#151522bd';let s=style?style.label(n):sym(n)+charge(q);ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}}])
+ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(18,Math.max(12,r*.7))+'px Arial';ctx.fillStyle='white';ctx.lineWidth=2;ctx.strokeStyle='#151522bd';let s=style?style.label(n,i):sym(n)+charge(q);ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}}])
 jobs.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]())
 if(main)fitLayer.paint(ctx,positions,S,ca,sa,ct,st)
 return {positions,bars,scale:S}

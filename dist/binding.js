@@ -38,23 +38,27 @@ function bindingSeries(r){
     const prev=steps.filter(t=>t.n===s.n-1)
     s.step=s.n===1?s.beta:prev.length===1?s.beta-prev[0].beta:null
    }
-   series.push({metal:m.formula,ligand:ligand.formula,total,steps,
+   const free=amounts.get(m.id)
+   const included=new Set([m.formula,...steps.map(s=>s.form)])
+   const other=r.particles.reduce((a,s,i)=>a+(s.phase==='aq'&&included.has(s.formula)?0:(s.atoms[element]||0)*r.n[i]),0)/total
+   series.push({metal:m.formula,ligand:ligand.formula,total,steps,other,
+    free:{n:0,form:m.formula,molal:free,fraction:free/total,beta:0,step:null},
     average:steps.reduce((sum,s)=>sum+s.n*s.fraction,0),
     fraction:steps.reduce((sum,s)=>sum+s.fraction,0)})
   }
  }
  return series
 }
-function bindingReport(r){
- const series=bindingSeries(r)
+function structuralLinks(g,s){
+ const record=ComplexStructures.resolve(g,s)
+ if(!record)return ''
+ const comparison=record.cod?'<a target="_blank" rel="noopener" href="./#cod?q='+record.cod+'">Соль для сравнения · COD '+record.cod+' ↗</a>':''
+ return '<div class="line"><a target="_blank" rel="noopener" href="'+record.source+'">Основание модели ↗</a>'+comparison+'</div>'
+}
+function bindingReport(series){
  if(!series.length)return ''
- return '<div class="binding"><h3>Распределение комплексов</h3>'+series.map(g=>
-  '<div class="bindingGroup"><strong>'+esc(g.metal+' + '+g.ligand)+'</strong> · n̄ = '+num(g.average,6)+
-  '<p>В этом ряду '+num(g.fraction*100)+' % металла</p>'+
-  g.steps.map(s=>'<div class="bindingBar"><span>'+esc(s.form)+'</span><meter max="1" value="'+s.fraction+'"></meter><span>'+num(100*s.fraction)+' %</span></div>').join('')+
-  table(['Форма','ммоль/кг','lg Kᵢ','lg βᵢ'],g.steps.map(s=>[s.form,num(1000*s.molal,7),num(s.step,7),num(s.beta,7)]))+
-  g.steps.map(ligandModel).join('')+'</div>').join('')+
-  '<p>Геометрия показана только для форм с отдельной моделью. Остальные формулы описывают состав.</p><details><summary>Как читать ряды</summary>Для M + iL ⇌ MLᵢ константы получены сложением уравнений по lg K при выбранной температуре. lg Kᵢ = lg βᵢ − lg βᵢ₋₁. Пропущенная или неоднозначная предыдущая ступень отмечена прочерком. n̄ = Σ i·m(MLᵢ)/mΣ(M). Доли и среднее относятся ко всему металлу, включая осадок. В числитель каждого ряда входят только его одноядерные формы с одним типом лиганда. Смешанные комплексы учитываются в балансе. Число лигандов не определяет число донорных атомов.</details></div>'
+ return '<div class="binding"><h3>Распределение комплексов</h3><div class="ligandView"></div>'+
+  '<details><summary>Как читать ряды</summary>Для M + iL ⇌ MLᵢ константы получены сложением уравнений по lg K при выбранной температуре. lg Kᵢ = lg βᵢ − lg βᵢ₋₁. Пропущенная или неоднозначная предыдущая ступень отмечена прочерком. n̄ = Σ i·m(MLᵢ)/mΣ(M). Доли и среднее относятся ко всему металлу, включая осадок. В числитель каждого ряда входят только его одноядерные формы с одним типом лиганда. Смешанные комплексы учитываются в балансе. Число лигандов не определяет число донорных атомов.</details></div>'
 }
 function seriesRows(v){
  const metal=Species.get(v.metal),ligand=Species.get(v.ligand)
