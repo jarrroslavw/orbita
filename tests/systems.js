@@ -225,7 +225,25 @@ near(ammineGroup.total,.001)
 near(ammineGroup.average,(value(ammines,'AgNH3+(aq)')+2*value(ammines,'Ag(NH3)2+(aq)'))/.001)
 const reversed=solve(ag.map(R.reverse),{[salt]:.001,'NH3(aq)':.01})
 near(groups(reversed).find(g=>g.ligand==='NH3').average,ammineGroup.average)
+load('coordination-series')
 load('system-ui')
+const registry=run('CoordinationSeries')
+for(const [key,expected] of [['nickel',8.31],['chelate',17.67]]){
+ const sample=run('examples31.'+key)
+ const rs=registry.nickel(sample.series).map(R.parse)
+ const input=Object.fromEntries(Object.entries(sample.feed).map(([f,n])=>[S(f).id,n]))
+ const result=solve(rs,input,{spectators:[S('NO3-')]})
+ const g=groups(result)[0],ligand=value(result,S(sample.series).id)
+ near(g.steps.at(-1).beta,expected)
+ near(g.free.fraction+g.fraction,1)
+ near(ligand+g.total*g.average,sample.feed[sample.series],1e-10)
+ // Independent binding polynomial at the solved free ligand molality.
+ const weights=[1]
+ for(const r of rs)weights.push(weights.at(-1)*ligand*10**r.k)
+ const sum=weights.reduce((a,b)=>a+b)
+ for(const s of [g.free,...g.steps])near(s.fraction,weights[s.n]/sum,1e-8)
+ console.log(key,g.steps.map(s=>s.form),g.average)
+}
 const competition=run('examples31.competition')
 const competing=solve(competition.lines.map(i=>reaction('minteq.v4:'+i)),
  Object.fromEntries(Object.entries(competition.feed).map(([f,n])=>[S(f).id,n])),{spectators:[S('NO3-')]})

@@ -38,7 +38,9 @@ function bindingSeries(r){
     const prev=steps.filter(t=>t.n===s.n-1)
     s.step=s.n===1?s.beta:prev.length===1?s.beta-prev[0].beta:null
    }
+   const free=amounts.get(m.id)
    series.push({metal:m.formula,ligand:ligand.formula,total,steps,
+    free:{n:0,form:m.formula,molal:free,fraction:free/total,beta:0,step:null},
     average:steps.reduce((sum,s)=>sum+s.n*s.fraction,0),
     fraction:steps.reduce((sum,s)=>sum+s.fraction,0)})
   }

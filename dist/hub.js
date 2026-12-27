@@ -17,7 +17,7 @@ function renderLabHome(){
  const tasks=[]
  $('#labTiles').innerHTML=labGroups.map(g=>{
   const items=g.keys.map(k=>[k,names[k]||pages[k][0]])
-  if(g.keys.includes('complexes'))items.push(['system?example=competition','Конкуренция лигандов'])
+  if(g.keys.includes('complexes'))items.push(['system?example=nickel','3D · Ступени с NH₃'],['system?example=chelate','3D · Хелаты никеля'],['system?example=competition','Конкуренция лигандов'])
   for(const [id,label] of items)tasks.push(['#'+id,label,[label,pages[id]?.[0],g.title,hints[id]].join(' ')])
   for(const [id,label] of g.lessons||[])tasks.push(['./#'+id,label,[label,g.title,hints[id]].join(' ')])
   const href=items.length?'#'+items[0][0]:'./#geometry'

@@ -1,5 +1,7 @@
 'use strict'
 const examples31={
+ nickel:{label:'Ni²⁺ · шесть ступеней с NH₃',series:'NH3',feed:{'Ni+2':.001,NH3:.04,'NO3-':.002}},
+ chelate:{label:'Ni²⁺ · хелаты с этилендиамином',series:'NH2CH2CH2NH2',feed:{'Ni+2':.001,NH2CH2CH2NH2:.002,'NO3-':.002}},
  competition:{label:'Ag⁺ и Cu²⁺ · NH₃ и Cl⁻',file:'minteq.v4',lines:[534,3416,3424,3432,3472,878,886,838,846,854,862,2038,2046,2054,2062,2094,2102,2110,2118,11412],feed:{'Ag+':.001,'Cu+2':.0001,'Cl-':.0012,NH3:.003,'NH4+':.01,'NO3-':.01}},
  water:{label:'Вода · автопротолиз',file:'phreeqc',lines:[212],feed:{}},
  agcl:{label:'AgCl · растворимость',file:'minteq.v4',lines:[11412],feed:{'AgCl(s)@Cerargyrite':.001}},
@@ -79,7 +81,13 @@ async function systemScreen(params){
    const sample=examples31[recipe.value]
    if(recipe.value==='competition')pick.innerHTML='<p>Сокращённая модель MINTEQ v4. Для Cu включена только первая ступень связывания NH₃. Учитываются гидролиз, хлорокомплексы и AgCl. Другие осадки исключены.</p>'
    let rows
-   if(sample)rows=sample.lines.map(i=>byId.get(sample.file+':'+i))
+   if(sample?.series){
+    rows=CoordinationSeries.nickel(sample.series)
+    pick.innerHTML='<p>Модель замещения воды · 25 °C. Учитываются только ступени связывания нейтрального лиганда. Протонирование, гидролиз и осадки исключены. Результат описывает заданную сеть.</p>'+
+     '<a target="_blank" rel="noopener" href="'+CoordinationSeries.source+'">Martell и Smith · таблица Harvey ↗</a>'+
+     '<p>lg K при I → 0. В пределе разбавления принято 1 л воды ≈ 1 кг. Для концентрированных растворов это приближение ненадёжно.</p>'
+   }
+   else if(sample)rows=sample.lines.map(i=>byId.get(sample.file+':'+i))
    else{
     const set=JSON.parse(localStorage.getItem(shelfKey)||'null')
     if(!set?.rows?.length)throw Error('Добавь реакции из банка или выбери пример.')
@@ -89,7 +97,8 @@ async function systemScreen(params){
    if(rows.some(r=>!r))throw Error('Нет записи банка. Проверь подключение и открой раздел ещё раз.')
    if(rows.length>100)throw Error('Для расчёта выбери набор до 100 реакций.')
    const base=rows.length
-   if(selection.value!=='manual'){
+   selection.disabled=!!sample?.series
+   if(!sample?.series&&selection.value!=='manual'){
     const file=rows.find(r=>r.file)?.file||'phreeqc'
     const forms=rows.flatMap(r=>Reactions.inspect(r).reaction?.parts.map(p=>p.s.formula)||[])
     const choices=file==='phreeqc'?[212,309,[235,242],[337,343,349]]:file==='minteq.v4'?[534,3416,[4600,4608],[4256,4264,4272]]:[6437]
