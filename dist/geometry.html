@@ -36,11 +36,23 @@ header strong{display:none}header{justify-content:center;gap:25px}
  .catalogue article{font-size:16px}.catalogue small{display:block;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
-</style><main><canvas aria-label="Вращайте молекулу перетаскиванием"></canvas>
+
+.catalogue aside{bottom:145px}
+.catalogue label{display:none}
+.catalogue #sitePick,.catalogue #anglePick{margin-top:8px}
+.catalogue section{scrollbar-width:thin}
+.catalogue aside button{font-size:21px;background:#111723de}
+@media(max-width:680px){
+ .catalogue aside{right:5%;bottom:345px;gap:4px}
+ .catalogue aside button{width:33px;height:33px}
+ .catalogue section{height:258px}
+ .catalogue #sitePick,.catalogue #anglePick{height:32px;margin:4px 0}
+}
+</style><main><canvas tabindex="0" aria-label="Вращайте молекулу перетаскиванием"></canvas>
 <header><strong><a target="_top" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px" href="./#start" title="На главную"><svg width="40" height="40" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Orbita</a></strong><div id="browse" hidden><input type="search" placeholder="Формула, имя, CID" aria-label="Поиск молекулы"><select aria-label="Молекула из каталога"><option value="">Загружаем каталог…</option></select></div></header>
-<section><small></small><h1></h1><article></article><select id="sitePick" aria-label="Центральный атом" hidden></select><select id="anglePick" aria-label="Угол между связями" hidden></select><h2></h2><p></p><a id="recordLink" target="_top" hidden></a></section>
+<section><small></small><h1></h1><article></article><select id="sitePick" aria-label="Центральный атом" hidden></select><select id="anglePick" aria-label="Угол между связями" hidden></select><h2 aria-live="polite"></h2><p></p><a id="recordLink" target="_top" hidden></a></section>
 <label><svg width="16" height="22" viewBox="0 0 18 24"><rect x="2" y="1" width="14" height="22" rx="7"/><path d="M9 6v4"/></svg>Прокручивай для разбора</label>
-<aside><button title="Автовращение" aria-label="Автовращение"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 17c-9-1-9-9 4-9s13 8 1 9m3-3-3 3 3 3M12 3v9"/></svg></button><button title="Исходный ракурс" aria-label="Исходный ракурс"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button></aside>
+<aside><button title="Автовращение" aria-label="Автовращение"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 17c-9-1-9-9 4-9s13 8 1 9m3-3-3 3 3 3M12 3v9"/></svg></button><button title="Исходный ракурс" aria-label="Исходный ракурс"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button><button hidden id="closer" aria-label="Приблизить">+</button><button hidden id="farther" aria-label="Отдалить">−</button></aside>
 <footer><button id="play"></button><div class="track"><input aria-label="Этап разбора" type="range" min="0" max="300" value="0"><div class="rail"></div></div><span></span></footer></main><script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),slider=$('input[type=range]'),play=$('#play'),[spin,reset]=document.querySelectorAll('aside button')
 const data=[
@@ -119,5 +131,5 @@ if(u){g.globalAlpha=u;g.beginPath();g.arc(ox,oy,D*.65,PI/2-angle,PI/2+angle);g.l
 if(w){g.globalAlpha=w;label(['μ ≈ 1,85 D','μ ≈ 1,47 D','μ = 0'][m],0,-S*1.29);g.globalAlpha=1}
 g.restore()}
 requestAnimationFrame(frame)
-</script><script src="geometry-catalog.js?v=6ba0a67cf364"></script></html>
+</script><script src="geometry-catalog.js?v=108674d5bc11"></script></html>
 

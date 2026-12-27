@@ -113,6 +113,11 @@ function moleculeFocus(root,p){
   q('.angles').textContent=(metrics.pairs||[]).map(({i:a,j:b,actual})=>
    [label(near[a][0]),label(i),label(near[b][0])].join('–')+'  '+actual.toFixed(2)+'°').join('   ·   ')
   q('.hint').textContent=(metrics.error||'Измерения по координатам этой записи.')+' '+(near.length?'Выбери соседа, чтобы перейти к нему.':'Для атома нет записанных связей.')
+  if(is3&&p.CID!=null&&p.bonds.length){
+   const open=el('a','Разобрать в практикуме →')
+   open.href='#geometry?cid='+encodeURIComponent(p.CID)+'&atom='+i
+   q('.hint').append(' ',open)
+  }
   draw()
  }
  field.onchange=depth.onchange=update

@@ -8,6 +8,39 @@ const catalogue=(()=>{
  const center=$('#sitePick'),link=$('#recordLink'),params=new URLSearchParams(location.search)
  const textures=new Map([[8,tex[0]],[7,tex[1]],[6,tex[2]],[1,tex[3]]])
  let limit=100,rows=[],entry,analysis,site,local,centroid,radius,localRadius,stage
+ let hits=[],start,zoomFactor=1
+ const limits=x=>min(3,max(.55,x))
+ function magnify(f){zoomFactor=limits(zoomFactor*f);last=''}
+ $('#closer').onclick=()=>magnify(1.22)
+ $('#farther').onclick=()=>magnify(1/1.22)
+ reset.addEventListener('click',()=>magnify(1/zoomFactor))
+ c.addEventListener('pointerdown',e=>{
+  if(m===3&&e.isPrimary)start=[e.clientX,e.clientY]
+ })
+ c.addEventListener('pointermove',e=>{
+  if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)start=null
+ })
+ c.addEventListener('pointercancel',()=>start=null)
+ c.addEventListener('pointerup',e=>{
+  if(m!==3||!start)return
+  start=null
+  const pt=hits.find(({x,y,r})=>Math.hypot(e.offsetX-x,e.offsetY-y)<=r+3)
+  if(pt){
+   center.value=pt.i;focus();go(100)
+  }
+ })
+ c.addEventListener('keydown',e=>{
+  if(m!==3)return
+  const delta={ArrowLeft:[-.13,0],ArrowRight:[.13,0],ArrowUp:[0,.13],ArrowDown:[0,-.13]}[e.key]
+  if(!delta)return
+  e.preventDefault();e.stopPropagation()
+  if(auto)spin.click()
+  a+=delta[0];b+=delta[1]
+ })
+ function controls(active){
+  $('#closer').hidden=$('#farther').hidden=!active
+  c.setAttribute('aria-label',active?'Выбери атом касанием или в списке. Вращение стрелками или перетаскиванием':'Вращайте молекулу перетаскиванием')
+ }
  const num=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:2})+'°'
  const atom=i=>api.sym(entry.p.atoms[i][0])+(i+1)
  function textureFor(z){
@@ -38,7 +71,7 @@ const catalogue=(()=>{
   if(keep)select.value=keep.id
  }
  function focus(){
-  site=+center.value
+  site=+center.value;hits=[];zoomFactor=1
   const p=entry.p,origin=p.atoms[site]
   analysis=api.inspect(p,site)
   const pairs=analysis.fits?.[0].pairs||[]
@@ -56,7 +89,7 @@ const catalogue=(()=>{
  function choose(row,index){
   if(!row)return
   entry=row;m=3;go(0);t=0;reset.click()
-  document.body.classList.add('catalogue')
+  controls(true);document.body.classList.add('catalogue')
 
   const {atoms,bonds}=row.p
   const n=atoms.map(()=>0)
@@ -82,8 +115,8 @@ const catalogue=(()=>{
   $('article').textContent=formula.length<28?formula:''
   $('h2').textContent=['Пространственная модель','Окружение '+atom(site),'Углы при '+atom(site),fit?.name||'Геометрия'][j]
   const source=id==='draft'?'Координаты редактора':p.source?'Идеализированные координаты RCSB':'Конформер PubChem'
-  let text=source+'. Атомов '+p.atoms.length+'. Выбери центр и перейди к следующему этапу.'
-  if(j===1)text='Прямых соседей '+neighbors+'. '+(neighbors?Array.from(local).slice(1,9).map(atom).join(', ')+'. ':'')+'Показаны явные связи в записи.'
+  let text=source+'. Атомов '+p.atoms.length+'. Коснись атома для разбора. Перетаскивай модель для вращения.'
+  if(j===1)text='Прямых соседей '+neighbors+'. '+(neighbors?Array.from(local).slice(1,9).map((id,i)=>atom(id)+(analysis.lengths?' · '+analysis.lengths[i].toFixed(3).replace('.',',')+' Å':'')).join(', ')+'. ':'')+'По связям записи.'
   if(j===2&&fit){
    const {i,j:other,actual}=fit.pairs[+anglesMenu.value]
    const angles=fit.pairs.map(pair=>pair.actual)
@@ -98,14 +131,20 @@ const catalogue=(()=>{
   const origin=atoms[site].slice(1,4)
   const offset=centroid.map((x,i)=>x+(origin[i]-x)*zoom)
   const size=mobile?min(W*.39,(H-450)*.39):min(W*.235,(H-245)*.4)
-  const scale=size/((1-zoom)*radius+zoom*localRadius+.43)
+  const scale=zoomFactor*size/((1-zoom)*radius+zoom*localRadius+.43)
   const ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b)
   function project(v){
    const [x,y,z]=v.map((d,i)=>(d-offset[i])*scale),q=z*ca-x*sa
    return [(x*ca+z*sa),q*sb-y*cb,q*cb+y*sb]
   }
   const pts=atoms.map((v,i)=>[...project(v.slice(1,4)),i])
-  g.clearRect(0,0,W,H);g.save();g.translate(W*(mobile?.5:.68),mobile?(H-230)/2:H*.46)
+  const cx=W*(mobile?.5:.68),cy=mobile?(H-265)/2:H*.46
+  hits=[]
+  g.clearRect(0,0,W,H);g.save()
+  g.beginPath()
+  if(mobile)g.rect(0,104,W,H-446)
+  else g.rect(W*.39,94,W*.61,H-222)
+  g.clip();g.translate(cx,cy)
   g.strokeStyle='#9db2d72a';g.lineWidth=1
   g.beginPath();g.arc(0,0,size*1.08,0,PI*2);g.stroke()
   const fit=analysis.fits?.[0],highlight=new Set()
@@ -117,8 +156,8 @@ const catalogue=(()=>{
   }
   for(const [i,k] of bonds){
    const near=i===site||k===site
-   if(!near&&zoom===1)continue
-   g.globalAlpha=near?1:1-zoom
+   if(!near&&t>=200)continue
+   g.globalAlpha=near?1:max(1-zoom,.13*(2-t/100))
    const [x,y]=pts[i],[X,Y]=pts[k]
    const width=min(22,max(2,scale*.13))
    line(x,y,X,Y,'#7589a9',width)
@@ -128,9 +167,13 @@ const catalogue=(()=>{
    line(x,y,X,Y,'#e1edff7a',width*.38)
   }
   for(const [x,y,z,i] of pts.slice().sort((u,v)=>u[2]-v[2])){
-   if(!local.has(i)&&zoom===1)continue
-   g.globalAlpha=local.has(i)?1:1-zoom
-   const R=max(3,min(size*.34,scale*(atoms[i][0]===1?.23:.37)))*(1+.08*z/size)
+   if(!local.has(i)&&t>=200)continue
+   g.globalAlpha=local.has(i)?1:max(1-zoom,.12*(2-t/100))
+   const R=max(3,min(size*.34,scale*(atoms[i][0]===1?.23:.37)))*max(.8,min(1.2,1+.08*z/size))
+   if(local.has(i)||zoom<.7)hits.unshift({x:x+cx,y:y+cy,r:R,i})
+   if(i===site){
+    g.beginPath();g.arc(x,y,R+4,0,2*PI);g.strokeStyle='#ff946c';g.lineWidth=1.8;g.stroke()
+   }
    g.drawImage(textureFor(atoms[i][0]),x-R,y-R,R*2,R*2)
    if(i===site||zoom>.85&&local.has(i))label(atom(i),x,y,min(17,max(11,R*.65)))
   }
@@ -165,7 +208,7 @@ const catalogue=(()=>{
  }
  browse.hidden=false
  anglesMenu.onchange=()=>{stage=-1;last='';go(200)}
- center.onchange=focus
+ center.onchange=()=>{focus();if(target<100)go(100)}
  search.oninput=()=>{limit=100;list()}
  search.onkeydown=e=>{if(e.key==='Enter'&&select.options.length>1){select.selectedIndex=1;select.onchange()}}
  select.onchange=()=>{
@@ -189,7 +232,7 @@ const catalogue=(()=>{
  }).catch(()=>select.replaceChildren(new Option('Каталог недоступен','')))
  return {draw,reset(){
   timeline(['Модель','Угол','Пары','Диполь'])
-  document.body.classList.remove('catalogue');anglesMenu.hidden=link.hidden=center.hidden=true
+  controls(false);document.body.classList.remove('catalogue');anglesMenu.hidden=link.hidden=center.hidden=true
   select.value='';last=''
  }}
 })()
