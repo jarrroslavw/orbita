@@ -42,6 +42,16 @@ if(!edit&&!p.source){
 }
 if(!edit){$('pub').href=p.url||'https://pubchem.ncbi.nlm.nih.gov/compound/'+p.CID;$('pub').textContent='Запись '+(p.source||'PubChem');$('edit').hidden=$('download').hidden=!!p.cell}
 if(!edit){
+ if(p.MolecularFormula&&!p.cell){
+  const formula=encodeURIComponent(p.MolecularFormula)
+  const links=[['Состав вещества','engine.html#formula?f='+formula],['Равновесия по формуле','engine.html#bank?q='+formula]]
+  if(p.source==='RCSB')links.push(['3D · Комплексные соединения','#complex'])
+  else if(p.dim===3&&p.atoms.some(a=>a[0]===6))links.push(['3D · Гибридизация','#hybrid'])
+  for(const [name,href] of links){
+   const a=el('a',name);a.href=href;$('recordLinks').append(a)
+  }
+  $('recordLinks').hidden=false
+ }
  const key=({5234:'NaCl',783:'H2',10112:'CaCO3',962:'H2O',176:'CH3COOH',24462:'CuSO4','COD 9008678':'NaCl','COD 9000095':'CaCO3','COD 9000226':'CaCO3','COD 9011352':'MgCl2·6H2O'})[p.CID]
  if(key){
   const a=el('a','Паспорт и реакции →')
@@ -69,6 +79,7 @@ let name=picked.map(k=>sym(model.atoms[k][0])+(k+1)).join(' · ')
 $('measure').textContent=pair?name+(model.dim===3?'  •  '+Math.hypot(...[1,2,3].map(d=>a[d]-b[d])).toFixed(3)+' Å':''):a?name+' · '+names[a[0]-1]+(model.cell?'':' · заряд '+a[4]):'Выбери два атома для измерения расстояния.'
 if(!edit&&model.dim===3)$('measure').textContent=name
 if(model.dim===2&&!picked.length)$('measure').textContent='Плоская схема · нажми на атом, чтобы узнать его заряд.'
+if(edit&&picked.length>2)$('measure').textContent='Выбрано атомов · '+picked.length
 if(edit)syncEditor()
 fitLayer.sync()
 invalidate()}
@@ -151,13 +162,41 @@ if(t<0||t>1)continue
 let d=Math.hypot(x-p.x-b.x-t*dx,y-p.y-b.y-t*dy)
 if(d<best&&d<Math.max(9,b.width)){hit=b;best=d}}
 return hit}
+const marquee=el('div')
+marquee.id='marquee';marquee.hidden=true;$('viewport').append(marquee)
+canvas.oncontextmenu=e=>{if(mode==='build')e.preventDefault()}
 canvas.onpointerleave=()=>{hoverBond=null;invalidate()}
 canvas.onpointerdown=e=>{hoverBond=null;invalidate();
 if(!e.isPrimary)return
 if(drag||!model)return
+if(e.button!==0){
+ if(mode!=='build'||e.button!==2||atomAt(e.offsetX,e.offsetY))return
+ const hit=bondAt(e.offsetX,e.offsetY)
+ if(!hit)return
+ const k=draft.bonds.findIndex(([i,j])=>i===hit.i&&j===hit.j)
+ if(k>=0)change(()=>{
+  picked=[hit.i,hit.j]
+  if(--draft.bonds[k][2]===0)draft.bonds.splice(k,1)
+ })
+ return
+}
 canvas.setPointerCapture(e.pointerId);spin=false;$('spin').classList.remove('on')
 let a=atomAt(e.offsetX,e.offsetY)
-drag={id:e.pointerId,x:e.clientX,y:e.clientY,i:a?.i,original:a?model.atoms[a.i].slice():null,scale:viewScale,angle,tilt,bar:!a?bondAt(e.offsetX,e.offsetY):null,moved:false}}
+drag={id:e.pointerId,x:e.clientX,y:e.clientY,i:a?.i,original:a?model.atoms[a.i].slice():null,scale:viewScale,angle,tilt,bar:!a?bondAt(e.offsetX,e.offsetY):null,moved:false}
+if(mode==='build'){
+ if(a){
+  const ids=picked.includes(a.i)?picked:[a.i]
+  drag.group=ids.map(i=>[i,draft.atoms[i].slice()])
+ }else if(!drag.bar){
+  const d=drag
+  function begin(){
+   if(d!==drag||d.moved||mode!=='build')return
+   d.box=true;canvas.style.cursor='crosshair'
+   $('sceneTip').textContent='Растяни рамку вокруг атомов'
+  }
+  if(e.shiftKey)begin();else d.timer=setTimeout(begin,300)
+ }
+}}
 canvas.onpointermove=e=>{
 if(!drag){if(mode==='build'){let atom=atomAt(e.offsetX,e.offsetY),bar=!atom&&bondAt(e.offsetX,e.offsetY)
 let value=bar?bar.i+'-'+bar.j:null;if(hoverBond!==value){hoverBond=value;invalidate()}
@@ -166,20 +205,34 @@ if(drag.id!==e.pointerId||model.dim!==3)return
 let dx=e.clientX-drag.x,dy=e.clientY-drag.y
 if(!drag.moved&&Math.hypot(dx,dy)<4)return
 drag.moved=true
+if(drag.box){
+ marquee.hidden=false
+ Object.assign(marquee.style,{left:Math.min(drag.x,e.clientX)+'px',top:Math.min(drag.y,e.clientY)+'px',width:Math.abs(dx)+'px',height:Math.abs(dy)+'px'})
+ return
+}
 if(mode==='build'&&drag.original){
 let a=draft.atoms[drag.i],ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt)
 const depth=editorPanel.depthActive(),along=depth||e.shiftKey
 let x=depth?0:dx/drag.scale,y=along?0:-dy/drag.scale,z=along?-dy/drag.scale:0,v=z*ct-y*st
 let d=[x*ca-v*sa,y*ct+z*st,x*sa+v*ca]
-for(let j=1;j<=3;j++)a[j]=drag.original[j]+d[j-1]
-fitLayer.move();picked=[drag.i];editorPanel.moving(drag.i);$('measure').textContent=sym(a[0])+' · '+a.slice(1,4).map(v=>v.toFixed(2)).join('   ')+' Å'
+for(const [i,start] of drag.group)for(let j=1;j<=3;j++)draft.atoms[i][j]=start[j]+d[j-1]
+fitLayer.move();picked=drag.group.map(([i])=>i);editorPanel.moving(drag.i);$('measure').textContent=sym(a[0])+' · '+a.slice(1,4).map(v=>v.toFixed(2)).join('   ')+' Å'
 }else{angle=drag.angle+dx*.009;tilt=drag.tilt+dy*.009}
 invalidate()}
 canvas.onpointerup=e=>{
 if(!drag||drag.id!==e.pointerId)return
-let d=drag;drag=null
+let d=drag;drag=null;clearTimeout(d.timer)
+if(d.box){
+ const box=marquee.getBoundingClientRect(),r=canvas.getBoundingClientRect()
+ marquee.hidden=true;canvas.style.cursor=''
+ editorPanel.select(positions.filter(({x,y})=>x+r.left>=box.left&&x+r.left<=box.right&&y+r.top>=box.top&&y+r.top<=box.bottom).map(p=>p.i))
+ return
+}
 if(d.moved){
-if(mode==='build'&&d.original){let a=draft.atoms[d.i];draft.atoms[d.i]=d.original;change(()=>draft.atoms[d.i]=a)}
+if(mode==='build'&&d.group){
+ const moved=d.group.map(([i,start])=>{const v=draft.atoms[i];draft.atoms[i]=start;return [i,v]})
+ change(()=>{for(const [i,v] of moved)draft.atoms[i]=v})
+}
 return}
 if(mode==='build'&&d.bar){
 let {i,j}=d.bar,b=draft.bonds.find(([a,c])=>a===i&&c===j)
@@ -188,7 +241,12 @@ focusPanel?.center(d.i)
 if(instrument)return instrument.pick(d.i)
 if(d.i==null)picked=[];else if(picked.includes(d.i))picked=picked.filter(i=>i!==d.i);else picked=[...picked.slice(-1),d.i]
 if(mode==='build')editorPanel.select(picked);else selection()}
-canvas.onpointercancel=()=>{if(drag?.original&&mode==='build')draft.atoms[drag.i]=drag.original;drag=null;selection()}
+canvas.onpointercancel=()=>{
+ if(!drag)return
+ if(drag.group&&mode==='build')for(const [i,start] of drag.group)draft.atoms[i]=start
+ clearTimeout(drag.timer);marquee.hidden=true;canvas.style.cursor='';drag=null;selection();invalidate()
+}
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag)canvas.onpointercancel()})
 
 function resize(k){zoom=Math.max(.42,Math.min(5,zoom*k));invalidate()}
 canvas.onwheel=e=>{if(e.ctrlKey)return;e.preventDefault();resize(e.deltaY<0?1.1:1/1.1)}

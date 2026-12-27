@@ -43,7 +43,7 @@ function route(event,virtualSteps){
  const group=labGroups.find(g=>g.keys.includes(active))
  $('#labTitle').textContent=group.title
  const items=group.keys.map(id=>[id,pages[id]||[id==='bank'?'Банк равновесий':id==='mine'?'Мои реакции':'Решатель']])
- $('#instruments').innerHTML=items.map(([id,[label]])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</a>').join('')
+ $('#instruments').innerHTML=items.map(([id,[label]])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</a>').join('')+lessonLinks(group)
  if(active==='system')return systemScreen(new URLSearchParams(query))
  if(bank)return openBank(active,new URLSearchParams(query))
  pages[active][1](new URLSearchParams(query),virtualSteps)

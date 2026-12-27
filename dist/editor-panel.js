@@ -50,7 +50,7 @@ const editorPanel=(()=>{
   $('placing').textContent=names[element-1]
   $('attach').textContent=(picked.length?'Присоединить ':'Добавить ')+sym(element)
   $('replace').textContent='Заменить на '+sym(element)
-  for(const b of $('quick').children)b.setAttribute('aria-pressed',b.classList.contains('on'))
+  for(const b of document.querySelectorAll('[data-z]'))b.setAttribute('aria-pressed',b.classList.contains('on'))
  }
  function sync(){
   const atoms=draft.atoms,k=targetAtom(),v=atoms[k],two=picked.length===2
@@ -74,7 +74,7 @@ const editorPanel=(()=>{
   $('drawBond').hidden=n<2
   if(n<2)$('drawBond').setAttribute('aria-pressed','false')
   $('sceneCounts').textContent='Атомов '+n+' · связей '+draft.bonds.length+' · заряд '+(q>0?'+':'')+q
-  $('sceneTip').textContent=!n?'Начни с выбора элемента':two?'Выбрана пара атомов':'Тяни фон для вращения · Клик по связи меняет её порядок'
+  $('sceneTip').textContent='Начни с выбора элемента'
   $('selectionTitle').textContent=two?'Пара атомов':v?'Выбранный атом':'Выделение'
   $('deselect').hidden=!v
   $('atomBadge').textContent=v?sym(v[0]):'+'
@@ -88,7 +88,6 @@ const editorPanel=(()=>{
   }else if(v)stats='№ '+v[0]+' · соседей '+neighbors(k).length+' · заряд '+(v[4]||0)
   $('atomStats').textContent=stats
   $('atomFields').hidden=!v||two
-  $('atomActions').hidden=!v||two
   $('orderPanel').hidden=!n
   $('pick').textContent=two?'Новый атом присоединится к '+labelFor(k)+'.':''
   $('bondPanel').hidden=!two
@@ -98,6 +97,17 @@ const editorPanel=(()=>{
   $('bondOrders').hidden=!bond
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j+1===bond?.[2]))
   $('write').disabled=$('blank').disabled=$('saturate').disabled=!n
+  $('relax').disabled=!draft.bonds.length
+  $('remove').textContent=picked.length>1?'Удалить выделение ('+picked.length+')':'Удалить атом'
+  $('atomActions').hidden=!v
+  $('replace').hidden=picked.length>1
+  if(picked.length>2){
+   $('selectionTitle').textContent='Группа атомов'
+   $('selectionName').textContent='Выбрано · '+picked.length
+   $('atomStats').textContent='Тяни любой выделенный атом'
+   $('atomFields').hidden=true
+  }
+  if(n)$('sceneTip').textContent=picked.length>1?'Тяни группу за атом · Esc снимает выделение':'Удерживай фон для рамки · ПКМ по связи уменьшает кратность'
   material()
  }
  first.onchange=()=>select(first.value===''?[]:[+first.value])
@@ -217,7 +227,7 @@ const assembly = (() => {
 
   $('palettePanel').addEventListener('pointerdown', e => {
     if (e.isPrimary) suppressClick = false
-    const button = e.target.closest('#quick button, #attach')
+    const button = e.target.closest('#quick button, #atomGrid button, #attach')
     if (button) start(e,{z:button === $('attach') ? element : +button.dataset.z})
   })
   canvas.addEventListener('pointerdown', e => {
