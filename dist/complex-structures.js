@@ -13,7 +13,7 @@ const ComplexStructures=(()=>{
   const charge=center.z+n*Species.get(ligand).z
   const suffix=charge?(charge>0?'+':'-')+(Math.abs(charge)>1?Math.abs(charge):''):''
   const count=n*l.d,water=cn===6?cn-count:0
-  const name=Species.get('['+symbol+(n?'('+base+')'+(n>1?n:''):'')+(water?'(H2O)'+(water>1?water:''):'')+']'+suffix).display
+  const name=Species.get('['+symbol+(n?'('+base+')'+(n>1?n:''):'')+(water?'(H2O)'+(water>1?water:''):'')+']'+suffix).display.replace('NH₂CH₂CH₂NH₂','en').replace('(Cl)','Cl')
   const record={metal,ligand,n,z,cn,shape,source,cod,count,water,name,symbol}
   const stems=n?[symbol+'('+base+')'+(n>1?n:'')]:[symbol]
   if(n===1||base==='Cl')stems.push(symbol+base+(n>1?n:''))
@@ -22,15 +22,19 @@ const ComplexStructures=(()=>{
    records.set([metal,ligand,n,species.id].join('|'),record)
   }
  }
- for(const ligand of ['NH3',en]){
-  const end=6/ligands.get(ligand).d
-  for(let n=0;n<=end;n++)register('Ni+2',ligand,n,28,6,'октаэдр',ligand===en?mit:primer,
-   !n?1001170:n===end?(ligand===en?2208391:1010638):null)
+ // Element data load asynchronously in the laboratory.
+ function init(){
+  for(const ligand of ['NH3',en]){
+   const end=6/ligands.get(ligand).d
+   for(let n=0;n<=end;n++)register('Ni+2',ligand,n,28,6,'октаэдр',ligand===en?mit:primer,
+    !n?1001170:n===end?(ligand===en?2208391:1010638):null)
+  }
+  register('Ag+','NH3',2,47,2,'линия','https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_124A%3A_Fundamentals_of_Inorganic_Chemistry/08%3A_Coordination_Chemistry/8.02%3A_Structure_and_Nomenclature_of_Coordination_Compounds/8.2.02%3A_Coordination_Numbers_and_Geometry/8.2.2.02%3A_Molecular_Examples',1010670)
+  register('Cu+2','Cl-',4,29,4,'тетраэдр',copper,2001811)
+  register('Cu+2','NH3',4,29,6,'вытянутый октаэдр',copper)
  }
- register('Ag+','NH3',2,47,2,'линия','https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_124A%3A_Fundamentals_of_Inorganic_Chemistry/08%3A_Coordination_Chemistry/8.02%3A_Structure_and_Nomenclature_of_Coordination_Compounds/8.2.02%3A_Coordination_Numbers_and_Geometry/8.2.2.02%3A_Molecular_Examples',1010670)
- register('Cu+2','Cl-',4,29,4,'тетраэдр',copper,2001811)
- register('Cu+2','NH3',4,29,6,'вытянутый октаэдр',copper)
  function resolve(g,s){
+  if(!records.size)init()
   return records.get([g.metal,g.ligand,s.n,s.form+'(aq)'].join('|'))
  }
  // Keep adjacent sites for both nitrogens of each chelate. A representative

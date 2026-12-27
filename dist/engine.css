@@ -72,15 +72,49 @@
 #taskResults a:hover{background:#223044}
 #labMain .lessonLink{color:#8edbd4;border-color:#285256}
 
-.bindingGroup{margin:14px 0;padding:15px;background:#111e30;border-radius:16px}
-.bindingBar{display:grid;grid-template-columns:minmax(70px,1fr) 1.4fr 1fr;align-items:center;gap:8px;font-size:14px;margin:6px 0}
-.bindingBar meter{width:100%;accent-color:#8dd8bd}
 #seriesForm textarea{width:100%;display:block;border:1px solid #334056;background:#111b2b;color:inherit;padding:10px;border-radius:12px;font:inherit}
 
-.ligandView canvas{display:block;width:100%;height:clamp(215px,32vw,330px);background:radial-gradient(ellipse,#1c3351,#0a101a);cursor:grab;touch-action:none;border-radius:16px;margin:12px 0}
-.ligandView summary{color:#ffb693;font-size:16px}
-.ligandView button{background:#233953;color:#d5ebff}
 
 .phaseLinks{border:1px solid #31445c;border-radius:16px;padding:14px;margin:14px 0}
 .phaseLinks .line{font-size:14px;gap:14px}
 .phaseLinks p{margin:10px 0 5px}
+
+.ligandView{background:#0a101a;border:1px solid #283448;border-radius:20px;padding:clamp(10px,1.6vw,20px);font-variant-numeric:tabular-nums}
+.seriesHead,.navSteps,.coordTools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.seriesHead select{width:auto;flex:1;margin:0;max-width:65%}
+.seriesHead strong,.navSteps strong{font-size:14px;font-weight:500}
+.seriesHead strong{color:#96e6d5}
+.coordStage{position:relative;margin:12px 0;background:radial-gradient(ellipse,#25344c,#101925 65%,#0a101a);border-radius:18px}
+.coordStage:before{content:"Учебная модель · Orbita";position:absolute;top:10px;left:14px;font:11px monospace;letter-spacing:1px;color:#bac9df;pointer-events:none}
+.ligandView canvas{display:block;width:100%;height:clamp(270px,32vw,410px);touch-action:none;cursor:grab}
+.coordStage select{max-width:280px;margin:0 auto;font-size:14px}
+.ligandView canvas:active{cursor:grabbing}
+.ligandView button{background:#1b2a40;color:#cfdeef;border-radius:22px;margin:0;padding:8px 13px}
+.coordTools{justify-content:center;flex-wrap:wrap;padding:0 0 12px}
+.ligandView button:hover{background:#324862}
+.ligandView button[aria-pressed=true]{background:#ff986f;color:#171e2d}
+.ligandView button:disabled{opacity:.35;cursor:default}
+.coordName{font-size:clamp(21px,2.3vw,32px);line-height:1.25;letter-spacing:-.025em;color:white}
+.stepReadout p{margin:6px 0 12px}
+.coordValues{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 0;border-block:1px solid #29394c}
+.coordValues div{color:#94e2d1;font-size:clamp(15px,1.4vw,20px)}
+.coordValues span{display:block;font-size:13px;color:#aebed4}
+.navSteps{margin-top:14px}
+.stepPlot{display:flex;gap:4px;overflow-x:auto;padding:6px 3px;margin-top:5px}
+.stepPlot button{flex:1;min-width:30px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px;border-radius:10px;background:transparent}
+.stepPlot button span{height:76px;width:80%;max-width:68px;background:#1d2b40;display:flex;align-items:end;border-radius:6px;overflow:hidden}
+.stepPlot i{width:100%;background:linear-gradient(#8ee1d2,#427e91);border-radius:5px 5px 0 0}
+.stepPlot button[aria-pressed=true]{background:#35231f;color:#ffab86}
+.stepPlot button[aria-pressed=true] i{background:linear-gradient(#ffb798,#ff774a)}
+.stepPlot button:focus-visible{outline-offset:0}
+.remainder{font-size:13px;margin:3px 0 9px}
+.activeStep{color:#ffac89;background:#30231f}
+@media(max-width:560px){
+ .coordValues{grid-template-columns:1fr 1fr}
+ .coordTools{gap:4px}
+ .coordTools button{padding:7px 6px;font-size:12px}
+ .stepPlot{gap:1px}
+ .seriesHead select{font-size:14px;padding:9px 6px}
+ .bindingGroup table{font-size:12px}
+ .coordName{font-size:20px}
+}

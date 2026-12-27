@@ -442,9 +442,9 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     research.goto(base+'engine.html#home')
     research.click('#labTiles a[href="#system?example=competition"]')
     research.click('#solveSystem')
-    research.wait_for_selector('#answer .bindingGroup')
-    assert research.locator('#answer .bindingGroup').count()==6
-    research.click('#answer .ligandView summary')
+    research.wait_for_selector('#answer .seriesHead select')
+    assert research.locator('#answer .seriesHead option').count()==6
+    research.wait_for_selector('#answer .ligandView .coordName:has-text("Ag")')
     research.wait_for_selector('#answer .ligandView canvas')
     canvas=research.locator('#answer .ligandView canvas')
     research.wait_for_function("document.querySelector('.ligandView canvas').width>0")
@@ -467,7 +467,7 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     research.fill('[data-id="NH3(aq)"]','0.01')
     research.fill('[name=inert]','NO3- 0.001')
     research.click('#solveSystem')
-    research.wait_for_selector('#answer .binding:has-text("7,22")')
+    research.wait_for_selector('#answer .coordValues:has-text("7,22")')
     print('series + geometry OK',flush=True)
     research.goto(base+'engine.html#system?example=halides')
     research.click('#solveSystem')

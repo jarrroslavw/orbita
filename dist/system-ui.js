@@ -37,14 +37,14 @@ function readCoefficients(model){
  }
  return params
 }
-function presentSolution(r){
+function presentSolution(r,series){
  const reactions=r.adjusted
  const labels=r.particles.map(s=>s.id)
  const ph=labels.indexOf('H+(aq)')
  const linear=row=>row.map((v,i)=>v?num(v)+' × '+labels[i]:'').filter(Boolean).join(' + ')
  return '<small>1 кг воды · '+num(reactions[0].temp)+' K</small><h2>'+(ph<0?'Равновесный состав':'pH '+num(-r.a[ph],8))+'</h2>'+
  '<p>'+activityLabels[r.model]+' · I = '+num(r.I,8)+' моль/кг · итераций по активностям '+r.iteration+'</p>'+
- bindingReport(r)+
+ bindingReport(series)+
  (r.used.length?table(['Ион или пара',r.model==='sit'?'ε, кг/моль':'Размер, Å'],r.used.map(([id,v])=>[id,num(v,9)])):'')+
  (r.gases?.length?table(['Газ','Давление, атм'],r.gases.map(g=>[g.id,num(g.pressure,8)]))+'<p>Сумма парциальных давлений · '+num(r.pressure,8)+' атм. Газ идеальный, пары воды исключены.</p>':'')+
  (r.phases?.length?'<h3>Твёрдые фазы</h3>'+table(['Фаза','моль','Δn, моль','SI до','SI'],r.phases.map(p=>[p.id,num(p.n,8),num(p.delta),num(p.before),num(p.si)]))+
@@ -66,14 +66,14 @@ async function systemScreen(params){
  '<a href="#mine">Изменить набор →</a></section><article><div id="settings"></div><div role="status" id="answer">Загрузка…</div></article>'
  const output=$('#answer'),settings=$('#settings'),pick=$('#pick')
  const fail=e=>{output.textContent=e.message}
- let entries=[],chosen=[],particles=[],worker
+ let entries=[],chosen=[],particles=[],worker,disposeView
  try{entries=await readBank()}catch{pick.textContent='Не удалось загрузить банк.'}
  if(!output.isConnected)return
  const byId=new Map(entries.map(r=>[r.id,r]))
  const recipe=$('#recipe'),selection=$('#selection')
  if(Object.hasOwn(examples31,params.get('example')))recipe.value=params.get('example')
  function stop(){
-  worker?.terminate();worker=null;output.textContent=''
+  disposeView?.();disposeView=null;worker?.terminate();worker=null;output.textContent=''
  }
  function build(){
   stop();settings.replaceChildren();pick.replaceChildren()
@@ -202,7 +202,11 @@ async function systemScreen(params){
     w.terminate()
     if(w!==worker||!output.isConnected)return
     if(data.error)output.textContent=data.error
-    else output.innerHTML=presentSolution(data.result,reactions)
+    else{
+     const series=bindingSeries(data.result)
+     output.innerHTML=presentSolution(data.result,series)
+     if(series.length)disposeView=mountCoordination(output.querySelector('.ligandView'),series)
+    }
    }
    w.postMessage({reactions,feed,options:{spectators,gasMode,volume,pressure,T,curves,params,model}})
   }catch(e){fail(e)}

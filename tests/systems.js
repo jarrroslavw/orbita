@@ -251,11 +251,22 @@ for(const [key,expected] of [['nickel',8.31],['chelate',17.67]]){
  const g=groups(result)[0],ligand=value(result,S(sample.series).id)
  near(g.steps.at(-1).beta,expected)
  near(g.free.fraction+g.fraction,1)
+ near(g.other,0)
  near(ligand+g.total*g.average,sample.feed[sample.series],1e-10)
  // Independent binding polynomial at the solved free ligand molality.
  const weights=[1]
  for(const r of rs)weights.push(weights.at(-1)*ligand*10**r.k)
  const sum=weights.reduce((a,b)=>a+b)
+ // Independent scalar mass balance (no Newton solution as input).
+ let left=0,right=sample.feed[sample.series]
+ for(let j=0;j<90;j++){
+  const x=(left+right)/2
+  let weight=1,den=1,bound=0
+  rs.forEach((r,i)=>{weight*=x*10**r.k;den+=weight;bound+=(i+1)*weight})
+  if(x+sample.feed['Ni+2']*bound/den>sample.feed[sample.series])right=x
+  else left=x
+ }
+ near(ligand,(left+right)/2,1e-11)
  for(const s of [g.free,...g.steps]){
   near(s.fraction,weights[s.n]/sum,1e-8)
   const record=structures.resolve(g,s),model=structures.scene(record)
@@ -273,6 +284,10 @@ const competition=run('examples31.competition')
 const competing=solve(competition.lines.map(i=>reaction('minteq.v4:'+i)),
  Object.fromEntries(Object.entries(competition.feed).map(([f,n])=>[S(f).id,n])),{spectators:[S('NO3-')]})
 assert.ok(competing.phases[0].n>0)
+for(const g of groups(competing)){
+ near(g.fraction+g.free.fraction+g.other,1)
+ if(g.metal==='Ag+')assert.ok(g.other>=competing.phases[0].n/g.total)
+}
 assert.equal(groups(competing).filter(g=>g.ligand==='NH3'||g.ligand==='Cl-').length,4)
 console.log('Competition',groups(competing).map(g=>[g.metal,g.ligand,g.average]))
 
