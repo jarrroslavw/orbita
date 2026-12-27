@@ -13,5 +13,5 @@ pages.solid=['Осаждение',()=>experiment('CaCO₃ в воде',
  field('ca','CaCl₂, ммоль/кг','1')+field('c','NaHCO₃, ммоль/кг','2')+field('solid','Исходная твёрдая фаза, ммоль/кг','0')+
  field('salt','Фон NaCl, ммоль/кг','0')+field('phase','Разрешить','Кальцит',phases)+modelField(),v=>{
  const ca=number(v.ca,0,100)/1000,carbon=number(v.c,0,100)/1000,salt=number(v.salt,0,100)/1000
- runBatch([{ca,carbon,cl:2*ca+salt,na:carbon+salt,model:v.model,phase:phaseName(v.phase),solid:number(v.solid,0,100)/1000}],([r],out)=>out.innerHTML=phaseReport(r,v.phase))
+ runBatch([{ca,carbon,cl:2*ca+salt,na:carbon+salt,model:v.model,phase:phaseName(v.phase),solid:number(v.solid,0,100)/1000}],([r],out)=>out.innerHTML=phaseReport(r,v.phase)+phaseLinks(['Calcite','Aragonite'].filter((s,i)=>v.phase===phases[2]||v.phase===phases[i]).map(name=>Species.get('CaCO3','s',name))))
 },'Закрытая система. SI = lg(a(Ca²⁺) · a(CO₃²⁻) / Ksp). Пересыщение не определяет время появления осадка. При выборе обеих фаз исходная твёрдая фаза — кальцит.')]

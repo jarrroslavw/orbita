@@ -31,7 +31,7 @@ const cod=(()=>{
   if(!$('neighbors').checked)p.edges=[]
   display(p)
   facts('facts',[['Формула COD',r[1]],['Группа',r[3]],['Номер группы',r[4]||'—'],['Год',r[5]],['a · b · c, Å',cell.slice(0,3).map(x=>+x.toFixed(5)).join(' · ')],['α · β · γ, °',cell.slice(3).map(x=>+x.toFixed(4)).join(' · ')],['Объём, Å³',g.volume.toFixed(2)],['Узлов в ячейке',sites.length]])
-  $('codInfo').textContent=(r[6]?'Локальная модель':'Модель из CIF')+(doi?' · DOI '+doi:'')
+  $('codInfo').textContent='COD '+r[0]+' · '+(r[6]?'Координаты из локальной подборки COD':'Модель из CIF')+' · условия измерения см. в источнике'+(doi?' · DOI '+doi:'')
   const topic=chemistry.lesson('cod',r[0])
   if(topic)$('codInfo').textContent='COD '+r[0]+' · координаты из CIF с учётом симметрии. Условия измерения в подборке не указаны. '+chemistry.lessons[topic].note+(doi?' · DOI '+doi:'')
   $('compareCell').hidden=!r[6]

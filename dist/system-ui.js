@@ -47,7 +47,7 @@ function presentSolution(r){
  (r.gases?.length?table(['Газ','Давление, атм'],r.gases.map(g=>[g.id,num(g.pressure,8)]))+'<p>Сумма парциальных давлений · '+num(r.pressure,8)+' атм. Газ идеальный, пары воды исключены.</p>':'')+
  (r.phases?.length?'<h3>Твёрдые фазы</h3>'+table(['Фаза','моль','Δn, моль','SI до','SI'],r.phases.map(p=>[p.id,num(p.n,8),num(p.delta),num(p.before),num(p.si)]))+
  (r.baselineError?'<p>'+esc(r.baselineError)+'</p>':'')+'<p>SI до · гипотетическое полное растворение всего запаса. Δn &gt; 0 означает осаждение. При наличии фазы SI ≈ 0, при отсутствии SI ≤ 0. Кинетика не учитывается.</p>'+
- r.phases.filter(p=>p.cod).map(p=>'<a href="./#cod?q='+p.cod+'">COD '+p.cod+' ↗</a>').join(' · '):'')+
+ phaseLinks(r.phases):'')+
  table(['Частица','моль','lg a'],labels.map((s,i)=>[s,num(r.n[i],8),num(r.a[i],8)]))+
  '<p>Итераций Ньютона · '+r.iterations+'. Оценка по отношению диагоналей QR · '+num(r.ratio)+'.</p>'+
  table(['Невязка','Максимум'],[['Баланс',num(r.mass)],['Заряд',num(r.charge)],['lg Q − lg K',num(r.action)]])+

@@ -42,6 +42,7 @@ function virtualReport(history){
  }
  const spectators=pair.map((v,i)=>v.inert.length?(i?'B':'A')+' · '+v.inert.join(', '):'').filter(Boolean)
  return '<div class="glassPair">'+pair.map(glass).join('')+'</div>'+
+ phaseLinks(pair.flatMap(v=>v.result.phases.filter(p=>p.n>0||v.filters[p.id.split('(s)')[0]])))+
  (changes.length?'<p class="outcome">'+changes.join('<br>')+'</p>':'')+
  (spectators.length?'<p>Без реакций в модели · '+esc(spectators.join(' / '))+'</p>':'')+
  (action?'<h3>Ход опыта</h3>'+table(['Шаг','pH A / B','Осадок, ммоль A / B'],history.map(({pair,action},i)=>[

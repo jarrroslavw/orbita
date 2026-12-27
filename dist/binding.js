@@ -76,3 +76,21 @@ function seriesRows(v){
   return row.raw
  })
 }
+
+function phaseLinks(phases){
+ const unique=new Map(phases.map(p=>[p.id,p]))
+ if(!unique.size)return ''
+ return '<div class="phaseLinks"><strong>Кристаллические структуры</strong>'+
+ [...unique.values()].map(p=>{
+  const [formula,mineral]=p.id.split('(s)@')
+  const entry=Species.solids[mineral]
+  if(!p.cod||entry?.[1]!==p.cod||entry[2]!==formula){
+   return '<p>'+esc(p.id)+' · <a target="_blank" rel="noopener" href="./#cod?q='+encodeURIComponent(formula.split('(s)')[0])+'">Подобрать запись COD по формуле ↗</a></p>'
+  }
+  const [title,id,,other]=entry
+  return '<div><p>'+esc(formula+' · '+title)+'</p><div class="line">'+
+   '<a target="_blank" rel="noopener" href="./#cod?q='+id+'">Ячейка COD '+id+' ↗</a>'+
+   '<a target="_blank" rel="noopener" href="https://www.crystallography.net/cod/'+id+'.cif">CIF ↗</a>'+
+   '<a target="_blank" rel="noopener" href="./#compare?a='+id+'&amp;b='+other+'">Сравнить с COD '+other+' ↗</a></div></div>'
+ }).join('')+'<p>Записи COD показывают примеры структур. Расчёт равновесия не устанавливает структуру полученного образца. Условия измерений смотри в CIF.</p></div>'
+}

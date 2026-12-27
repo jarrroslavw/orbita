@@ -80,3 +80,7 @@
 .ligandView canvas{display:block;width:100%;height:clamp(215px,32vw,330px);background:radial-gradient(ellipse,#1c3351,#0a101a);cursor:grab;touch-action:none;border-radius:16px;margin:12px 0}
 .ligandView summary{color:#ffb693;font-size:16px}
 .ligandView button{background:#233953;color:#d5ebff}
+
+.phaseLinks{border:1px solid #31445c;border-radius:16px;padding:14px;margin:14px 0}
+.phaseLinks .line{font-size:14px;gap:14px}
+.phaseLinks p{margin:10px 0 5px}

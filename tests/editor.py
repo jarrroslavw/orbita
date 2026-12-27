@@ -236,4 +236,5 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
         mobile.close()
     assert not errors,errors
     browser.close()
+    server.shutdown()
     print('Editor actions and responsive canvas OK')
