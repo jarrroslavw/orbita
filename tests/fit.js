@@ -28,3 +28,15 @@ for(const [id,n] of [['bend',3],['bent',4],['pyramid',4]]){
  for(const a of frame)for(const b of frame)
   assert.ok(Math.abs(a.reduce((s,x,k)=>s+x*b[k],0)-(a===b?1:-1/(n-1)))<1e-8)
 }
+
+// Different bond lengths, a translated origin and a double bond.
+const tri=record([[2,0,0],[0,3,0],[-4,0,0]])
+tri.bonds[0][2]=2
+tri.atoms.forEach(a=>a[1]+=17)
+const measured=inspect(tri,0)
+assert.deepEqual([...measured.lengths],[2,3,4])
+assert.deepEqual(Array.from(measured.pairs,p=>p.actual),[90,180,90])
+assert.equal(inspect(tri,1).lengths[0],2)
+assert.ok(inspect({...tri,dim:2},0).error)
+assert.ok(inspect(record([[null,1,0],[1,0,0]]),0).error)
+assert.ok(inspect({...tri,bonds:[...tri.bonds,tri.bonds[0]]},0).error)
