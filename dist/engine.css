@@ -62,3 +62,12 @@
  .glass svg{max-height:122px}
  .glass p{margin:5px 0}
 }
+
+#taskFinder{margin:0 0 26px}
+#taskFinder label{font-size:18px;color:#e2edff}
+#taskSearch{padding:14px 21px;border-radius:30px;background:#131e30}
+#taskResults{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:12px;color:#b0c2db;font-size:14px}
+#taskResults a{padding:8px 14px;border:1px solid #324359;border-radius:18px;overflow-wrap:anywhere}
+#taskResults a:first-child{color:#ffb093;border-color:#704e44}
+#taskResults a:hover{background:#223044}
+#labMain .lessonLink{color:#8edbd4;border-color:#285256}

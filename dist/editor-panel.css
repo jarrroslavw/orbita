@@ -141,3 +141,10 @@
 #work.editing :is(#quick button,#attach):active{cursor:grabbing}
 #palettePanel>small{display:block;margin:8px 0;color:var(--hint);font-size:12px;line-height:1.4}
 #work.editing #sceneActions button[hidden]{display:none}
+
+#allElements summary{color:#b8d8ff;cursor:pointer;margin:10px 0;font-size:14px}
+#atomGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-height:156px;overflow:auto;padding:3px 10px 3px 2px}
+#work.editing #atomGrid button{cursor:grab;touch-action:none;user-select:none;padding:6px 0;background:color-mix(in srgb,var(--element) 21%,#101724)}
+#work.editing #atomGrid button.on{outline:1px solid #ff9467}
+#work.editing #findAtom,#work.editing #relax{width:100%;margin:6px 0}
+#marquee{position:fixed;pointer-events:none;z-index:1000;border:1px solid #99cfff;background:#64adff24}

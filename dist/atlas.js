@@ -1,5 +1,11 @@
+let ligandPage=false
 let exploreMolecules=false,library=[],facet=0,count=24,sv=0,restoreAtlas=false
 const options=['Все','3D','2D','Кристаллы COD','Лиганды RCSB','PubChem']
+function recordCount(n){
+ const last=n%10
+ const word=n%100>=11&&n%100<=14?'записей':last===1?'запись':last>=2&&last<=4?'записи':'записей'
+ return n.toLocaleString('ru-RU',{minimumIntegerDigits:1,useGrouping:'always'})+' '+word
+}
 function ligand(id,s){
 let m=parseMol(s),counts={}
 for(let [n] of m.atoms)counts[sym(n)]=(counts[sym(n)]||0)+1
@@ -8,6 +14,8 @@ async function prepareAtlas(){
 cod.init()
 let [crys,bag]=await Promise.all(['crystals.json','ligands.json'].map(x=>fetch(x).then(r=>r.json())))
 let lig=[];for(let [id,s] of Object.entries(bag)){try{lig.push(ligand(id,s))}catch{}}
+$('ligCount').textContent=recordCount(lig.length)
+$('pubCount').textContent=pack.length.toLocaleString('ru-RU')+' в стартовой подборке'
 library=[pack[0],crys[0],lig[0],crys[6],...pack.slice(1,9),...crys.filter((x,i)=>i!==0&&i!==6),...lig.slice(1),...pack.slice(9)].filter(Boolean)
 options.forEach((name,i)=>{
  const b=el('button',name)
@@ -16,6 +24,11 @@ options.forEach((name,i)=>{
 })
 $('needle').oninput=()=>{count=24;cards()};$('nextCards').onclick=()=>{count+=24;cards()}
 $('discover').onsubmit=e=>{e.preventDefault();let q=$('needle').value.trim();if(!q)return
+if(ligandPage&&$('cards').childElementCount){
+ if($('cards').childElementCount===1)$('cards').firstElementChild.click()
+ else $('cards').firstElementChild.focus()
+ return
+}
 $('query').value=q;$('type').value=facet===4?'rcsb':'auto';location.hash='db';$('db').querySelector('form').requestSubmit()}
 $('type').add(new Option('Код RCSB PDB','rcsb'))
 $('db').querySelector('h1').insertAdjacentHTML('afterend','<a class="returnLink" href="#atlas">Открыть атлас</a>')
@@ -39,12 +52,25 @@ $('hits').textContent=arr.length?'Структур в подборке · '+arr.
 $('cards').replaceChildren();$('nextCards').hidden=count>=arr.length
 for(let p of arr.slice(0,count)){let b=el('button');b.append(thumb(p),el('span',label(p)),el('em',sub(p.MolecularFormula)+' · '+p.dim+'D · '+(p.source||'PubChem')));b.onclick=()=>{
 if(exploreMolecules&&!p.cell)$('moleculeFocus').open=true
-sv=scrollY;restoreAtlas=true;queryID++;requestID++;selected=p;$('query').value='';list([p],'Выбрано из атласа');location.hash='db'};$('cards').append(b)}}
+sv=scrollY;restoreAtlas=true;queryID++;requestID++;selected=p;$('query').value='';list([p],'Выбрано из атласа');location.hash=ligandPage?'db?ligand='+encodeURIComponent(p.CID.slice(4)):'db'};$('cards').append(b)}}
 function route(){
 rememberView()
+$('db').querySelector('.returnLink').href='#atlas'
+$('db').querySelector('.returnLink').textContent='Открыть атлас'
 let h=location.hash.slice(1)||'start',k=h.replace(/^lab\//,'').split('?')[0]
-if(h==='atlas?source=rcsb'){
- exploreMolecules=false;h='atlas';$('clearFilters').click();facet=4
+const wasLigand=ligandPage
+ligandPage=h==='rcsb'||h==='atlas?source=rcsb'
+if(ligandPage||h==='atlas'||h==='atlas?explore=1'){
+ $('atlasTitle').textContent=ligandPage?'Лиганды RCSB':'Атлас химии'
+ $('ligBack').hidden=!ligandPage
+ for(const node of document.querySelectorAll('.atlasPaths,#facets,#collection'))node.hidden=ligandPage
+ $('needle').placeholder=ligandPage?'Код PDB, формула или название':'Название, формула, CID или код лиганда'
+ if(!ligandPage&&(wasLigand||facet===4&&!restoreAtlas))$('clearFilters').click()
+}
+if(ligandPage){
+ exploreMolecules=false;h='atlas'
+ if(!restoreAtlas)$('clearFilters').click()
+ facet=4
 }else if(h==='atlas?explore=1'){
  exploreMolecules=true;h='atlas';facet=1;count=24
 }else if(h==='atlas')exploreMolecules=false
@@ -84,17 +110,18 @@ let tab=crystal||comparing?'crystalTab':lesson?'learn':({db:'database',build:'co
 for(let a of document.querySelectorAll('#top nav a'))a.classList.toggle('current',a.id===tab||a.id==='atlas'&&['database','crystalTab'].includes(tab))
 if(lesson)window.lessonRoute(Object.hasOwn(topics,k)?k:'h2',new URLSearchParams(h.split('?')[1]))
 else if(geometry){
- const frame=$('geometry'),src='geometry.html?v=0f90215ff7f6'+(geometryParams?'&'+geometryParams.slice(1):'')
+ const frame=$('geometry'),src='geometry.html?v=c4869dba55df'+(geometryParams?'&'+geometryParams.slice(1):'')
  if(frame.getAttribute('src')!==src||geometryParams||draft?.bonds.length)frame.src=src
 }
 else if(catalog)cards()
 else if(mode==='table')inspect(chosen,true)
 else if(ligandRow){
+ $('db').querySelector('.returnLink').href='#rcsb';$('db').querySelector('.returnLink').textContent='← Лиганды RCSB'
  selected=ligandRow;list([selected],'Лиганд RCSB');display(selected)
 }
 else if(cid)openCID(cid)
 else if(!crystal&&!comparing)display(mode==='db'?selected:draft)
-document.title='Orbita · '+(geometry?'Геометрия молекул':comparing?'Сравнение кристаллов':$(tab).textContent)
+document.title='Orbita · '+(ligandPage?'Лиганды RCSB':geometry?'Геометрия молекул':comparing?'Сравнение кристаллов':$(tab).textContent)
 scrollTo(0,catalog&&restoreAtlas?sv:0);if(catalog)restoreAtlas=false
 let panel=comparing?$('compare'):lesson?$('lesson'):geometry?$('geometry'):catalog?$('gallery'):mode==='table'?$('table'):$('work')
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)panel.animate([{opacity:.38,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
@@ -124,6 +151,7 @@ function extendLibrary(){
  $('loading').textContent='Загружаем расширенный каталог…'
  expanding=fetch('extended.json').then(r=>r.json()).then(rows=>{
   for(const p of rows){pack.push(p);library.push(p);saved.set(p.CID,p)}
+  $('pubCount').textContent=recordCount(pack.length)
   $('loading').textContent=''
   if(mode==='atlas')cards()
   if(mode==='db'&&location.hash==='#db'&&!$('query').value&&$('list').children.length>1)all()
@@ -134,7 +162,7 @@ const filterIds=['composition','minMass','maxMass','net']
 for(const id of filterIds)$(id).oninput=()=>{count=24;cards()}
 $('clearFilters').onclick=()=>{
  for(const id of [...filterIds,'needle'])$(id).value=''
- facet=0;count=24;cards()
+ facet=ligandPage?4:0;count=24;cards()
 }
 function matchesFilters(){
  const keys=$('composition').value.trim().split(/[,\s]+/).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1).toLowerCase())

@@ -48,7 +48,7 @@ const chemistry=(()=>{
    const a=el('a',text);a.href=href;container.append(a)
   }
   for(const g of groups){
-   if(type==='element'?!g.elements.includes(id):type==='cid'?g.cid!==id:
+   if(type==='element'?g.cid===10112||!g.elements.includes(id):type==='cid'?g.cid!==id:
       !g.cells.includes(id)&&!g.other?.includes(id))continue
    if(type!=='cid'&&g.cid)add(ru[g.cid]+' · CID '+g.cid,'#db?cid='+g.cid)
    for(const n of g.cells)if(type!=='cod'||id!==n)add(title(row(n))+' · COD '+n,'#cod?q='+n)

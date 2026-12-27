@@ -149,6 +149,10 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     page.click('#orders button:nth-child(2)')
     draw(scene(0),lambda:scene(1))
     assert page.evaluate('draft.bonds')==[[0,1,2]]
+    a,b=scene(0),scene(1)
+    page.mouse.click(*[(x+y)/2 for x,y in zip(a,b)],button='right')
+    assert page.evaluate('draft.bonds[0][2]')==1
+    page.click('#undo')
     previous=page.evaluate(snapshot)
     draw(scene(1),lambda:scene(0))
     draw(scene(0),lambda:scene(0))
@@ -161,6 +165,25 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     page.click('#orders button:nth-child(1)')
     draw(scene(0),lambda:scene(1))
     page.click('#drawBond')
+    a,b=scene(0),scene(1)
+    page.mouse.move(min(a[0],b[0])-32,min(a[1],b[1])-50)
+    page.mouse.down()
+    page.wait_for_timeout(350)
+    page.mouse.move(max(a[0],b[0])+32,max(a[1],b[1])+50,steps=4)
+    page.mouse.up()
+    assert page.evaluate('picked')==[0,1]
+    old=page.evaluate('draft.atoms')
+    draw(a,lambda:[a[0]+22,a[1]+18])
+    new=page.evaluate('draft.atoms')
+    assert old!=new
+    for k in (1,2,3):
+        assert abs(new[1][k]-new[0][k]-old[1][k]+old[0][k])<1e-8
+    page.click('#undo')
+    assert old==page.evaluate('draft.atoms')
+    page.click('#relax')
+    assert abs(page.evaluate('Math.hypot(...[1,2,3].map(k=>draft.atoms[0][k]-draft.atoms[1][k]))')-1.52)<.001
+    page.click('#undo')
+    assert old==page.evaluate('draft.atoms')
     draw('#quick button:text-is("O")',lambda:scene(1))
     page.click('#saturate')
     assert page.evaluate('formula()')=='C₂H₆O',page.evaluate('[formula(),draft,order]')
@@ -168,6 +191,13 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
     page.reload()
     page.wait_for_selector('#build')
     assert saved==page.evaluate('JSON.stringify(draft)')
+    page.click('#allElements summary')
+    assert page.locator('#atomGrid button').count()==118
+    page.fill('#findAtom','оганесон')
+    draw('#atomGrid button:visible',lambda:scene(None,-160))
+    assert page.evaluate('draft.atoms.at(-1)[0]')==118
+    page.click('#undo')
+    page.click('#allElements summary')
     page.select_option('#elem','118')
     draw('#attach',lambda:scene(None,-160))
     assert page.evaluate('draft.atoms.at(-1)[0]')==118

@@ -5,7 +5,7 @@ let count={};for(let [n] of draft.atoms){let s=sym(n);count[s]=(count[s]||0)+1}
 let keys=Object.keys(count).sort()
 if(count.C)keys=['C',...(count.H?['H']:[]),...keys.filter(x=>!['H','C'].includes(x))]
 return keys.map(x=>x+(count[x]>1?sub(count[x]):'')).join('')||'Новая структура'}
-function choose(z){element=z;$('elem').value=z;for(let b of $('quick').children)b.classList.toggle('on',b.textContent===sym(z));editorPanel.material()}
+function choose(z){element=z;$('elem').value=z;for(let b of document.querySelectorAll('[data-z]'))b.classList.toggle('on',b.textContent===sym(z));editorPanel.material()}
 function syncEditor(){
 let k=targetAtom(),v=draft.atoms[k],two=picked.length===2
 $('undo').disabled=!past.length;$('redo').disabled=!future.length
@@ -85,7 +85,15 @@ function editor(){
 try{draft=JSON.parse(localStorage.getItem('orbita.draft1'))}catch{}
 if(draft?.atoms)$('saveState').textContent='Локальный черновик'
 if(!draft?.atoms)draft={dim:3,atoms:[[6,0,0,0,0]],bonds:[]}
-for(let z of [1,6,7,8,9,15,16,17]){let b=el('button',sym(z));b.dataset.z=z;b.title=names[z-1];b.style.setProperty('--element',palette(z));b.onclick=()=>choose(z);$('quick').append(b)}
+function chip(z,container){let b=el('button',sym(z));b.dataset.z=z;b.title=names[z-1];b.style.setProperty('--element',palette(z));b.onclick=()=>choose(z);$(container).append(b)}
+for(let z of [1,6,7,8,9,15,16,17])chip(z,'quick')
+elements.forEach((_,i)=>chip(i+1,'atomGrid'))
+$('findAtom').oninput=()=>{
+ const q=$('findAtom').value.trim().toLowerCase()
+ for(const b of $('atomGrid').children)b.hidden=!(b.title.toLowerCase().includes(q)||b.textContent.toLowerCase().startsWith(q)||b.dataset.z===q)
+ $('noAtom').hidden=!!$('atomGrid').querySelector('button:not([hidden])')
+}
+$('relax').onclick=()=>change(relaxGeometry)
 $('elem').onchange=()=>choose(+$('elem').value);choose(6)
 let orders=Array.from($('orders').children);orders.forEach((b,i)=>b.onclick=()=>{order=i+1;$('connect').textContent='Связать с порядком '+order;orders.forEach(o=>o.setAttribute('aria-pressed',o.classList.toggle('on',b===o)))});orders[0].click()
 $('undo').onclick=()=>historyMove(past,future);$('redo').onclick=()=>historyMove(future,past)
@@ -94,7 +102,15 @@ $('attach').onclick=()=>change(()=>{picked=[append(targetAtom(),element,order)]}
 $('replace').onclick=()=>change(()=>{let k=targetAtom();draft.atoms[k][0]=element;check(k)})
 $('connect').onclick=()=>change(()=>{let i=bondIndex();if(i>=0)draft.bonds[i][2]=order;else draft.bonds.push([...picked,order]);picked.forEach(check)})
 $('disconnect').onclick=()=>change(()=>{let i=bondIndex();if(i>=0)draft.bonds.splice(i,1)})
-$('remove').onclick=()=>change(()=>{let i=targetAtom();draft.atoms.splice(i,1);draft.bonds=draft.bonds.filter(([a,b])=>a!==i&&b!==i).map(([a,b,v])=>[a-(a>i),b-(b>i),v]);picked=[]})
+$('remove').onclick=()=>change(()=>{
+ const ids=new Map()
+ draft.atoms=draft.atoms.filter((a,i)=>{
+  if(picked.includes(i))return false
+  ids.set(i,ids.size);return true
+ })
+ draft.bonds=draft.bonds.filter(([a,b])=>ids.has(a)&&ids.has(b)).map(([a,b,v])=>[ids.get(a),ids.get(b),v])
+ picked=[];anchor=null
+})
 $('saturate').onclick=()=>change(()=>{let n=draft.atoms.length;for(let i=0;i<n;i++){if(draft.atoms[i][0]===1)continue;let k=free(i);for(let j=0;j<k;j++){if(draft.atoms.length>=500)throw Error('Слишком много атомов');append(i,1,1)}}})
 $('write').onclick=()=>saveMol(draft);$('download').onclick=()=>saveMol(selected)
 $('edit').onclick=()=>{
@@ -111,4 +127,55 @@ try{if(f.size>4000000)throw Error('Файл больше 4 МБ');let p=parseMol
 window.addEventListener('keydown',e=>{
 if(mode!=='build'||$('work').classList.contains('studying')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return
 if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
-if(e.key==='Delete'&&picked.length===1)$('remove').click()})
+if(e.key==='Delete'&&picked.length)$('remove').click()})
+
+// Sketch cleanup by distance projection. No force field or energy estimate.
+function relaxGeometry(){
+ const {atoms,bonds}=draft,n=atoms.length
+ const graph=atoms.map(()=>[]),connected=new Set(),rules=[]
+ const radius=i=>radii[atoms[i][0]]||1.12
+ for(const [i,j,order] of bonds){
+  const length=(radius(i)+radius(j))*[0,1,.88,.78][order]
+  graph[i].push({id:j,length,order});graph[j].push({id:i,length,order})
+  connected.add(Math.min(i,j)*n+Math.max(i,j))
+  rules.push([i,j,length,.65])
+ }
+ // Law of cosines converts a local angle into a neighbor distance.
+ graph.forEach((links,i)=>{
+  const [z,,,,charge]=atoms[i],k=links.length
+  if(k<2||k>4||charge||![5,6,7,8,14].includes(z))return
+  const multiple=links.reduce((s,b)=>s+b.order-1,0)
+  const degrees=k===2&&multiple>=2?180:multiple||z===5?120:z===8?104.5:z===7?106.7:109.47
+  for(let a=0;a<k;a++)for(const u of links.slice(a+1)){
+   const v=links[a],x=u.length,y=v.length
+   rules.push([u.id,v.id,Math.sqrt(x*x+y*y-2*x*y*Math.cos(degrees*Math.PI/180)),.22])
+  }
+ })
+ const flat=draft.from2D&&atoms.every(v=>v[3]===0)
+ function project(i,j,target,w,repel=false){
+  const a=atoms[i],b=atoms[j]
+  let x=a[1]-b[1],y=a[2]-b[2],z=a[3]-b[3],r=Math.sqrt(x*x+y*y+z*z)
+  if(repel&&r>=target)return 0
+  if(r<1e-9){r=1e-9;x=r;y=z=0}
+  const move=(target-r)*w/2,q=move/r
+  a[1]+=x*q;a[2]+=y*q;a[3]+=z*q
+  b[1]-=x*q;b[2]-=y*q;b[3]-=z*q
+  return Math.abs(move)
+ }
+ // Break exact planar symmetry in an editable 3D sketch only.
+ if(!flat)atoms.forEach((a,i)=>{if(graph[i].length)a[3]+=.005*Math.sin(7*i)})
+ const sizes=atoms.map((_,i)=>radius(i))
+ for(let step=0;step<80;step++){
+  let maxMove=0
+  for(const [i,j,d,w] of rules)maxMove=Math.max(maxMove,project(i,j,d,w))
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+   const limit=1.12*(sizes[i]+sizes[j])
+   if(Math.abs(atoms[i][1]-atoms[j][1])<limit&&!connected.has(i*n+j))
+    maxMove=Math.max(maxMove,project(i,j,limit,.35,true))
+  }
+  if(maxMove<.0001)break
+ }
+ if(atoms.some(a=>a.slice(1,4).some(x=>!Number.isFinite(x)||Math.abs(x)>999)))throw Error('Координаты за пределами редактора.')
+ anchor=null
+ $('notice').textContent=(flat?'Выровнена плоская схема. ':'Получена приближённая геометрия. ')+(atoms.some(a=>!radii[a[0]])?'Для части атомов принят радиус 1,12 Å. ':'')+'Проверь результат. Можно отменить.'
+}

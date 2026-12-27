@@ -9,11 +9,12 @@ footer{height:128px;bottom:0;border-top:1px solid #ffffff19;gap:5%}#play{backgro
 @media(max-width:680px){main{min-height:660px;background:radial-gradient(ellipse 70% 36% at 50% 33%,#222939,transparent)}header{height:70px}strong{font-size:21px;gap:4px}strong svg{width:30px}nav button{padding:8px 11px;font-size:14px}section{top:auto;bottom:100px;height:200px;width:88%;transform:none;max-width:none}h1{font-size:42px;display:inline-block;margin:12px 10px 0 0}article{display:inline;font-size:23px}h2{margin:14px 0 6px;font-size:19px}p{font-size:16px;line-height:1.35}aside{bottom:254px;gap:5px}aside button,#play{width:36px;height:36px}footer{height:90px;gap:12px}.rail button{font-size:12px}.track{height:48px}}
 header strong{display:none}header{justify-content:center;gap:25px}
 #browse{display:flex;align-items:center;gap:7px;min-width:0}
-#browse input,#browse select,#sitePick{position:static;margin:0;height:39px;appearance:auto;cursor:pointer;background:#151c29;border:1px solid #354259;color:#f3f6ff;border-radius:10px;font:14px Arial;padding:7px 11px;color-scheme:dark}
-#browse input{width:min(18vw,226px);cursor:text}
+#browse input,#browse select,#anglePick,#sitePick{position:static;margin:0;height:39px;appearance:auto;cursor:pointer;background:#151c29;border:1px solid #354259;color:#f3f6ff;border-radius:10px;font:14px Arial;padding:7px 11px;color-scheme:dark}
+#browse input,#browse select{border-radius:30px;padding-inline:16px;min-width:0}
+#browse input{width:min(34vw,350px);cursor:text}
 #browse select{width:min(24vw,310px)}
 #browse input::placeholder{color:#b1bed1}
-#sitePick{width:100%;margin-top:15px}
+#anglePick,#sitePick{width:100%;margin-top:15px}
 #recordLink{display:inline-block;color:#ff9971;font-size:15px;margin-top:13px;text-decoration:none}
 [hidden]{display:none!important}
 .catalogue h1{font-size:clamp(26px,3.8vw,55px);letter-spacing:-.04em;overflow-wrap:anywhere;line-height:1.07}
@@ -36,12 +37,12 @@ header strong{display:none}header{justify-content:center;gap:25px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style><main><canvas aria-label="Вращайте молекулу перетаскиванием"></canvas>
-<header><strong><a target="_top" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px" href="./#start" title="На главную"><svg width="40" height="40" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Orbita</a></strong><nav><button>H₂O</button><button>NH₃</button><button>CH₄</button></nav><div id="browse" hidden><input type="search" placeholder="Формула, имя, CID" aria-label="Поиск молекулы"><select aria-label="Молекула из каталога"><option value="">Загружаем каталог…</option></select></div></header>
-<section><small></small><h1></h1><article></article><select id="sitePick" aria-label="Центральный атом" hidden></select><h2></h2><p></p><a id="recordLink" target="_top" hidden></a></section>
+<header><strong><a target="_top" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px" href="./#start" title="На главную"><svg width="40" height="40" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Orbita</a></strong><div id="browse" hidden><input type="search" placeholder="Формула, имя, CID" aria-label="Поиск молекулы"><select aria-label="Молекула из каталога"><option value="">Загружаем каталог…</option></select></div></header>
+<section><small></small><h1></h1><article></article><select id="sitePick" aria-label="Центральный атом" hidden></select><select id="anglePick" aria-label="Угол между связями" hidden></select><h2></h2><p></p><a id="recordLink" target="_top" hidden></a></section>
 <label><svg width="16" height="22" viewBox="0 0 18 24"><rect x="2" y="1" width="14" height="22" rx="7"/><path d="M9 6v4"/></svg>Прокручивай для разбора</label>
 <aside><button title="Автовращение" aria-label="Автовращение"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 17c-9-1-9-9 4-9s13 8 1 9m3-3-3 3 3 3M12 3v9"/></svg></button><button title="Исходный ракурс" aria-label="Исходный ракурс"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button></aside>
 <footer><button id="play"></button><div class="track"><input aria-label="Этап разбора" type="range" min="0" max="300" value="0"><div class="rail"></div></div><span></span></footer></main><script>
-const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),slider=$('input[type=range]'),play=$('#play'),[spin,reset]=document.querySelectorAll('aside button'),nav=[...document.querySelectorAll('nav button')]
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),slider=$('input[type=range]'),play=$('#play'),[spin,reset]=document.querySelectorAll('aside button')
 const data=[
 ['Вода','Угловая форма','Кислород связан с двумя атомами водорода. Почему все три атома не лежат на одной прямой?',104.5,'Две неподелённые пары кислорода занимают больше места вблизи ядра, чем связывающие пары. Угол H–O–H сужается до 104,5°.','У кислорода две связи и две неподелённые пары. Голубые области условно показывают расположение этих пар.','Диполи связей O–H складываются. Отрицательный полюс молекулы находится со стороны кислорода.'],
 ['Аммиак','Тригональная пирамида','Три атома водорода образуют основание пирамиды. Атом азота находится над этой плоскостью.',106.7,'Угол H–N–H составляет около 106,7°. Одна неподелённая пара сжимает угол по сравнению с тетраэдрическим.','У азота три связи и одна неподелённая пара. Голубая область условно показывает её положение.','Из-за пирамидальной формы диполи связей не компенсируются. Отрицательный полюс находится со стороны азота.'],
@@ -53,8 +54,8 @@ function go(x){run(false);target=Math.max(0,Math.min(300,x))}
 play.onclick=()=>{if(t>299)t=target=0;run(!running)}
 reset.onclick=()=>{a=[-.33,.83,.32,.4][m];b=[-.26,.26,-.24,-.25][m];auto=false;spin.classList.remove('on')}
 spin.onclick=()=>{auto=!auto;spin.classList.toggle('on',auto)}
-nav.forEach((el,i)=>el.onclick=()=>{if(m===3)catalogue.reset();m=i;nav.forEach(e=>e.classList.toggle('on',e===el));reset.click();go(0);t=0})
-nav[0].click()
+function lesson(i){m=i;reset.click();go(0);t=0;last=''}
+lesson(0)
 slider.oninput=()=>{go(+slider.value);t=target}
 window.addEventListener('wheel',e=>{if(e.target.closest('#browse,select,section')||e.ctrlKey||innerHeight<$('main').clientHeight)return;e.preventDefault();go(target+Math.sign(e.deltaY)*Math.min(30,Math.abs(e.deltaY)*(e.deltaMode?8:.26)))},{passive:false})
 onkeydown=e=>{if(!e.target.matches("select,input")&&e.key.startsWith('Arrow'))go((Math.round(target/100)+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1))*100)}
@@ -91,7 +92,7 @@ steps.forEach((e,i)=>e.classList.toggle('on',i===j))
 $('footer span').textContent='0'+(j+1)+' / 04'
 if(m===3){catalogue.draw(j);return}
 $('small').textContent=['AX₂E₂','AX₃E','AX₄'][m]+'  ·  VSEPR'
-$('h1').textContent=d[0];$('article').textContent=nav[m].textContent
+$('h1').textContent=d[0];$('article').textContent=['H₂O','NH₃','CH₄'][m]
 $('h2').textContent=[d[1],'Угол между связями','Электронные пары',m===2?'Неполярная молекула':'Полярная молекула'][j];$('p').textContent=d[j?j+3:2]
 let mobile=W<=680,X=W*(mobile?.5:.68),Y=mobile?(H-230)/2:H*.46,S=mobile?min(W*.325,(H-380)*.34):min(W*.189,(H-300)*.325)
 g.clearRect(0,0,W,H);g.save();g.translate(X,Y)
@@ -118,5 +119,5 @@ if(u){g.globalAlpha=u;g.beginPath();g.arc(ox,oy,D*.65,PI/2-angle,PI/2+angle);g.l
 if(w){g.globalAlpha=w;label(['μ ≈ 1,85 D','μ ≈ 1,47 D','μ = 0'][m],0,-S*1.29);g.globalAlpha=1}
 g.restore()}
 requestAnimationFrame(frame)
-</script><script src="geometry-catalog.js?v=a09651dea2e3"></script></html>
+</script><script src="geometry-catalog.js?v=6ba0a67cf364"></script></html>
 

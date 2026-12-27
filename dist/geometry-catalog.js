@@ -4,6 +4,7 @@ const catalogue=(()=>{
  const api=parent.orbitaStructures
  if(!api)return
  const browse=$('#browse'),search=$('#browse input'),select=$('#browse select')
+ const anglesMenu=$('#anglePick')
  const center=$('#sitePick'),link=$('#recordLink'),params=new URLSearchParams(location.search)
  const textures=new Map([[8,tex[0]],[7,tex[1]],[6,tex[2]],[1,tex[3]]])
  let limit=100,rows=[],entry,analysis,site,local,centroid,radius,localRadius,stage
@@ -30,6 +31,9 @@ const catalogue=(()=>{
   if(keep&&!subset.includes(keep))subset.unshift(keep)
   const hint=hits.length?'Молекулы · '+hits.length:'Нет совпадений'
   select.replaceChildren(new Option(hint,''),...subset.map(row=>new Option(row.formula+' · '+row.name+' · '+row.id,row.id)))
+  ;['H₂O','NH₃','CH₄'].forEach((f,i)=>{
+   if(api.normal(f+' '+data[i][0]).toLowerCase().includes(q))select.add(new Option(f+' · '+data[i][0]+' · урок VSEPR','lesson'+i))
+  })
   if(hits.length>limit)select.add(new Option('Ещё '+Math.min(hits.length-limit,100)+' записей…','more'))
   if(keep)select.value=keep.id
  }
@@ -37,6 +41,10 @@ const catalogue=(()=>{
   site=+center.value
   const p=entry.p,origin=p.atoms[site]
   analysis=api.inspect(p,site)
+  const pairs=analysis.fits?.[0].pairs||[]
+  anglesMenu.replaceChildren(...pairs.map(({i,j,actual},k)=>new Option(
+   [atom(analysis.links[i].i),atom(site),atom(analysis.links[j].i)].join('–')+' · '+num(actual),k)))
+  anglesMenu.hidden=pairs.length<2
   local=new Set([site])
   for(const [i,j] of p.bonds){
    if(i===site)local.add(j)
@@ -49,7 +57,7 @@ const catalogue=(()=>{
   if(!row)return
   entry=row;m=3;go(0);t=0;reset.click()
   document.body.classList.add('catalogue')
-  nav.forEach(el=>el.classList.remove('on'))
+
   const {atoms,bonds}=row.p
   const n=atoms.map(()=>0)
   for(const [i,j] of bonds){n[i]++;n[j]++}
@@ -77,7 +85,7 @@ const catalogue=(()=>{
   let text=source+'. Атомов '+p.atoms.length+'. Выбери центр и перейди к следующему этапу.'
   if(j===1)text='Прямых соседей '+neighbors+'. '+(neighbors?Array.from(local).slice(1,9).map(atom).join(', ')+'. ':'')+'Показаны явные связи в записи.'
   if(j===2&&fit){
-   const {i,j:other,actual}=fit.pairs[0]
+   const {i,j:other,actual}=fit.pairs[+anglesMenu.value]
    const angles=fit.pairs.map(pair=>pair.actual)
    text=[atom(analysis.links[other].i),atom(site),atom(analysis.links[i].i)].join('–')+' = '+num(actual)+'. '+(angles.length>1?'Диапазон для всех пар от '+num(min(...angles))+' до '+num(max(...angles))+'.':'Угол измерен по координатам.')
   }
@@ -102,8 +110,9 @@ const catalogue=(()=>{
   g.beginPath();g.arc(0,0,size*1.08,0,PI*2);g.stroke()
   const fit=analysis.fits?.[0],highlight=new Set()
   const [ox,oy]=pts[site]
-  if(j===2&&fit){
-   const pair=fit.pairs[0]
+  const fade=max(0,1-abs(t-200)/100)
+  if(fade&&fit){
+   const pair=fit.pairs[+anglesMenu.value]
    for(const id of [pair.i,pair.j])highlight.add(analysis.links[id].i)
   }
   for(const [i,k] of bonds){
@@ -112,7 +121,10 @@ const catalogue=(()=>{
    g.globalAlpha=near?1:1-zoom
    const [x,y]=pts[i],[X,Y]=pts[k]
    const width=min(22,max(2,scale*.13))
-   line(x,y,X,Y,near&&(highlight.has(i)||highlight.has(k))?'#ff956e':'#7589a9',width)
+   line(x,y,X,Y,'#7589a9',width)
+   if(near&&(highlight.has(i)||highlight.has(k))){
+    g.globalAlpha=fade;line(x,y,X,Y,'#ff956e',width);g.globalAlpha=1
+   }
    line(x,y,X,Y,'#e1edff7a',width*.38)
   }
   for(const [x,y,z,i] of pts.slice().sort((u,v)=>u[2]-v[2])){
@@ -123,7 +135,24 @@ const catalogue=(()=>{
    if(i===site||zoom>.85&&local.has(i))label(atom(i),x,y,min(17,max(11,R*.65)))
   }
   g.globalAlpha=1
-  if(j===2&&fit)label(num(fit.pairs[0].actual),0,-size*1.02,18)
+  if(fade&&fit){
+   // Project the actual bond plane. A straight angle admits any perpendicular.
+   const pair=fit.pairs[+anglesMenu.value],theta=pair.actual*PI/180
+   const unit=i=>origin.map((x,k)=>(atoms[analysis.links[i].i][k+1]-x)/analysis.lengths[i])
+   const u=unit(pair.i),v=unit(pair.j)
+   let tangent=v.map((x,k)=>x-u[k]*cos(theta))
+   if(Math.hypot(...tangent)<1e-7)tangent=abs(u[0])<.9?[0,u[2],-u[1]]:[u[1],-u[0],0]
+   const length=Math.hypot(...tangent),r=.59*min(analysis.lengths[pair.i],analysis.lengths[pair.j])
+   const arc=x=>project(origin.map((d,k)=>d+r*(u[k]*cos(x)+tangent[k]*sin(x)/length)))
+   g.globalAlpha=fade;g.beginPath()
+   for(let i=0;i<=48;i++){
+    const [x,y]=arc(theta*i/48)
+    if(i)g.lineTo(x,y);else g.moveTo(x,y)
+   }
+   g.lineWidth=2.5;g.strokeStyle='#ff956e';g.stroke()
+   const [x,y]=arc(theta/2)
+   label(num(pair.actual),x*1.25,y*1.25,mobile?15:19)
+  }
   if(t>200&&fit){
    g.globalAlpha=(t-200)/100
    fit.aligned.forEach((v,i)=>{
@@ -135,10 +164,15 @@ const catalogue=(()=>{
   g.restore()
  }
  browse.hidden=false
+ anglesMenu.onchange=()=>{stage=-1;last='';go(200)}
  center.onchange=focus
  search.oninput=()=>{limit=100;list()}
  search.onkeydown=e=>{if(e.key==='Enter'&&select.options.length>1){select.selectedIndex=1;select.onchange()}}
  select.onchange=()=>{
+  if(select.value.startsWith('lesson')){
+   const id=select.value
+   catalogue.reset();select.value=id;lesson(+id.slice(-1));return
+  }
   if(select.value==='more'){limit+=100;list();return}
   choose(rows.find(row=>row.id===select.value))
  }
@@ -155,7 +189,7 @@ const catalogue=(()=>{
  }).catch(()=>select.replaceChildren(new Option('Каталог недоступен','')))
  return {draw,reset(){
   timeline(['Модель','Угол','Пары','Диполь'])
-  document.body.classList.remove('catalogue');link.hidden=center.hidden=true
+  document.body.classList.remove('catalogue');anglesMenu.hidden=link.hidden=center.hidden=true
   select.value='';last=''
  }}
 })()

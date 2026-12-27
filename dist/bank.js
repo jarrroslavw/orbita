@@ -49,6 +49,10 @@ function reactionCard(row,index,personal){
  '<div class="line">'+(row.phase==='Calcite'||row.phase==='Aragonite'?'<a href="#carbon?phase='+encodeURIComponent(row.phase==='Calcite'?'Кальцит':'Арагонит')+'">Карбонатный опыт · aq-1 →</a>':'')+(known?'':'<a href="#balance?eq='+encodeURIComponent(row.plain)+'">Стехиометрия →</a>')+
  '<button data-row="'+index+'">'+(personal?'Убрать из набора':'В мой набор')+'</button>'+(personal?'':'<button data-use="'+index+'">В систему →</button>')+'</div></div>'
 }
+const phaseNames=new Map([['кальцит','calcite'],['арагонит','aragonite'],['гипс','gypsum'],['галит','halite'],['флюорит','fluorite']])
+function bankMatch(r,q){
+ return phaseNames.has(q)?searchable(r.phase)===phaseNames.get(q):searchable(r.phase+' '+r.eq).includes(q)
+}
 function searchable(x){
  return x.toLowerCase().replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]/g,s=>(s.endsWith('⁺')?'+':'-')+[...s.slice(0,-1)].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')).replaceAll('−','-')
 }
@@ -108,11 +112,11 @@ function openBank(active,params){
    $('#quickBank').oninput?.()
    count='В наборе · '+matches.length
   }else{
-   const aliases=new Map([['кальцит','calcite'],['арагонит','aragonite'],['гипс','gypsum'],['галит','halite'],['флюорит','fluorite']])
+
    const val=k=>$('[name='+k+']').value
    const q=searchable(val('search').trim()),file=val('file'),kind=val('kind')
    history.replaceState(null,'','#bank?'+new URLSearchParams({q:val('search'),file,kind}))
-   matches=entries.filter(r=>(file==='Все'||r.file===file)&&(kind==='Все'||!!r.phase===(kind==='Фазы'))&&(aliases.has(q)?searchable(r.phase)===aliases.get(q):searchable(r.phase+' '+r.eq).includes(q)))
+   matches=entries.filter(r=>(file==='Все'||r.file===file)&&(kind==='Все'||!!r.phase===(kind==='Фазы'))&&bankMatch(r,q))
    count='Найдено '+matches.length+' из '+entries.length
   }
   info.innerHTML=(unavailable?'<p class="error">Банк недоступен. <button id="retry">Повторить</button></p>':'')+'<h2>'+count+'</h2>'
