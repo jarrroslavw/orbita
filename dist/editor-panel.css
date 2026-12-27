@@ -189,3 +189,20 @@
 @media(min-width:781px) and (min-height:640px){
  #tools #work.editing:not(.studying):has(#ffSettings:not([hidden])) article{position:sticky;top:8px}
 }
+#work.editing #optBox #boltzmannT{width:99px;min-width:0;height:32px;padding:5px 8px;margin-left:auto}
+#boltzmannT[aria-invalid=true]{border-color:#ff906d}
+#work.editing #optResult .ffList.weights>*{grid-template-columns:21px 1.3fr 1fr 1fr;gap:2px;padding:5px 4px;font-size:12px}
+#optResult .posePlot{position:static;display:block;width:100%;height:auto;touch-action:auto;cursor:auto;background:#0b1522;margin:6px 0;border-radius:9px}
+#scanArea:not(:empty){margin:12px 0 0;border-top:1px solid #304257;padding-top:12px}
+#scanArea>div{display:flex;gap:6px;margin:8px 0}
+#work.editing #scanStep{width:80px}
+#work.editing :is(#scanPoint,#scanApply){width:100%;margin:4px 0}
+#optRun.trajectory:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);max-width:330px}
+#optRun.trajectory>div{grid-column:1/-1}
+#optRun.trajectory #optPhase{font-variant-numeric:tabular-nums;text-align:center}
+#optRun.trajectory progress{display:block;margin-top:5px}
+#optRun button[hidden]{display:none!important}
+#tools #work.editing #localSettings.poseSettings #optLiftRow{display:none}
+#work.editing #typeTorsions{margin:6px 0;width:100%}
+#torsionTerms{background:#0a1523;margin:9px 0;padding:9px;border-radius:9px;max-height:180px;overflow:auto;font-variant-numeric:tabular-nums}
+#torsionTerms>div{margin-top:5px}

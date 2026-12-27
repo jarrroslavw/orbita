@@ -1,5 +1,6 @@
 """Editor regression for sketch cleanup and ring-relative camera controls."""
 import os
+import json
 import math
 import threading
 from functools import partial
@@ -152,6 +153,13 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
         assert len(coords())==14,page.inner_text('#notice')
         assert page.locator('.ffList button').count()==3
         assert delta in page.inner_text('#optResult')
+        frac=page.locator('.ffList button').first.locator('span').last
+        before=frac.inner_text()
+        page.fill('#boltzmannT','700')
+        assert '%' in before and before!=frac.inner_text()
+        if field=='MMFF94':
+            page.click('#typeTorsions')
+            page.wait_for_selector('#torsionTerms')
         page.set_viewport_size({'width':390,'height':844})
         page.locator('.ffList button').nth(1).click()
         page.wait_for_function('!window.refinementPreview')
@@ -163,6 +171,36 @@ with BrowserServer(('127.0.0.1',0),handler) as server, sync_playwright() as p:
         assert len(coords())==14
         page.click('#undo')
         assert coords()==initial
+    record=json.loads((dist.parent/'tests/mmff-fixtures.json').read_text())[0]
+    page.evaluate('(record)=>change(()=>{draft=record;picked=[]})',record)
+    original=coords()
+    page.select_option('#optMode','pose')
+    page.select_option('#optSpeed','4000')
+    page.click('#relax')
+    page.wait_for_function("document.getElementById('optPhase').textContent.includes('ккал')")
+    page.click('#pausePose')
+    mid=page.evaluate('window.refinementPreview.atoms.map(a=>a.slice(1,4))')
+    page.wait_for_timeout(200)
+    assert mid!=original and mid==page.evaluate('window.refinementPreview.atoms.map(a=>a.slice(1,4))')
+    assert coords()==original
+    page.click('#optCancel')
+    assert coords()==original
+    page.select_option('#optSpeed','0')
+    page.click('#relax')
+    page.wait_for_selector('#scanRun')
+    assert 'Достигнута сходимость' in page.inner_text('#optResult')
+    optimized=coords()
+    assert optimized!=original
+    page.click('#scanRun')
+    page.wait_for_selector('#scanApply')
+    assert page.locator('#scanPoint option').count()==12
+    assert coords()==optimized
+    page.click('#scanApply')
+    assert coords()!=optimized
+    page.click('#undo')
+    assert coords()==optimized
+    page.click('#undo')
+    assert coords()==original
     assert not errors,errors
     browser.close()
     print('Benzene, cyclohexane, history and views OK')

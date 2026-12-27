@@ -77,7 +77,28 @@ const conformers=(()=>{
  }
  // RDKit GetMMFFTorsionParams and GetUFFTorsionParams, saturated acyclic
  // hydrocarbons only. Sum all nine terminal pairs around this C(sp3)-C(sp3).
+ function populations(energies,kelvin){
+  if(!energies.length||!Number.isFinite(kelvin)||kelvin<=0)return null
+  const low=Math.min(...energies)
+  const w=energies.map(e=>Math.exp(-(e-low)/(.00198720425864083*kelvin)))
+  const total=w.reduce((s,v)=>s+v,0)
+  return w.map(v=>v/total)
+ }
+ function assign(axis,params){
+  if(!params)return
+  const [,b,c]=axis.ids
+  const matches=params.filter(({ids:[,j,k]})=>j===b&&k===c||j===c&&k===b)
+  const mapped=matches.map(({ids,coeff})=>{
+   const term=axis.terms.find(t=>t.ids.every((id,k)=>id===ids[k])||t.ids.every((id,k)=>id===ids[3-k]))
+   return term&&{phi:term.phi,coeff}
+  })
+  if(mapped.length&&mapped.every(Boolean))axis.typed=mapped
+ }
  function contribution(axis,field,shift=0){
+  if(axis.typed)return axis.typed.reduce((s,{phi,coeff:[a,b,c]})=>{
+   const t=(phi+shift)*Math.PI/180
+   return s+.5*(a*(1+Math.cos(t))+b*(1-Math.cos(2*t))+c*(1+Math.cos(3*t)))
+  },0)
   if(!axis.alkane||axis.terms.length!==9)return null
   const coeff=[[.103,.681,.332],[.639,-.630,.264],[.284,-1.386,.314]]
   return axis.terms.reduce((s,{phi,h})=>{
@@ -86,5 +107,5 @@ const conformers=(()=>{
    return s+.5*(a*(1+Math.cos(t))+b*(1-Math.cos(2*t))+c*(1+Math.cos(3*t)))
   },0)
  }
- return {validate,align,prepare,torsions,contribution}
+ return {validate,align,prepare,torsions,contribution,populations,assign}
 })()

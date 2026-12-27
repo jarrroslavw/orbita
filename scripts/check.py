@@ -109,6 +109,7 @@ if __name__ == '__main__':
     subprocess.run(['node',str(ROOT/'tests/fit.js')],check=True)
     subprocess.run(['node',str(ROOT/'tests/optimize.js')],check=True)
     subprocess.run(['node',str(ROOT/'tests/force-fields.mjs')],check=True)
+    subprocess.run(['node',str(ROOT/'tests/pose.mjs')],check=True)
     subprocess.run(['node',str(ROOT/'tests/chemical.js')],check=True)
     subprocess.run(['node',str(ROOT/'tests/systems.js')],check=True)
     print('Offline checks OK')
